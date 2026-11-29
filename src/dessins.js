@@ -3,6 +3,7 @@
    balance à plateaux, はかり (cadran), verres, verres doseurs et récipients
    ====================================================================== */
 
+import { dessinObjet } from './objets.js';
 import { animationsReduites } from './ecrans.js';
 import { melanger } from './outils.js';
 import { photos, urlPhoto } from './photos.js';
@@ -121,7 +122,7 @@ export function creerChose(o, px) {
     img.style.height = `${Math.round(Math.min(px * 1.2, (px * 1.8) / r))}px`;
     el.append(img);
   } else {
-    el.textContent = o.emoji;
+    el.innerHTML = dessinObjet(o.emoji);
     el.style.fontSize = `${Math.round(px * (o.taille || 1))}px`;
   }
   return el;
@@ -261,7 +262,7 @@ export function tournerAiguille(svg, val, max) {
 
 /* ----- はかり numérique : un écran à cristaux liquides, chiffres à 7 segments -----
    Réglage des parents (« balance : à aiguille / numérique »). Les activités où l'on apprend à LIRE
-   l'aiguille la gardent toujours (options.aiguille) : はりで くらべる, はかりを よもう, はかりの よみかた. */
+   l'aiguille la gardent toujours (options.aiguille) : はかりを よもう, はかりの よみかた. */
 export const balanceNumerique = (options = {}) => reglages.balance === 'numerique' && !options.aiguille;
 
 // Les 7 segments (a en haut, puis b, c à droite, d en bas, e, f à gauche, g au milieu) d'un chiffre 14 × 24.

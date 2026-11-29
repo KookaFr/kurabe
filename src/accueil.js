@@ -2,9 +2,11 @@
    Accueil : les onglets (かず・ながさ・おもさ・かさ), la liste des activités et leurs cartes
    ====================================================================== */
 
+import { dessinDans } from './objets.js';
 import { balanceNumerique } from './dessins.js';
 import { demarrerEtude } from './etude/etude.js';
 import { $ } from './outils.js';
+import { commencer, estFaite } from './progres.js';
 import { demarrer } from './questions/session.js';
 import { ecrireReglages, reglages } from './reglages.js';
 import { activable } from './tactile.js';
@@ -107,7 +109,20 @@ export const LIENS = {
 };
 // Jamais une activité que l'adulte a masquée dans l'espace parents.
 export const activiteLiee = (n) => ACTIVITES.find((a) => a.n === LIENS[n] && reglages.activites.includes(a.n)) || null;
-export const lancerActivite = (a) => (a.etude ? demarrerEtude(a.etude) : demarrer(a.n));
+// Difficulté des もんだい (1 à 3 points sur la carte).
+const NIVEAUX = {
+  1: 1, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3, 7: 3, 8: 3, 9: 3,
+  35: 1, 36: 1, 37: 2, 38: 2, 42: 3,
+  25: 1, 14: 2, 15: 2, 29: 3, 16: 3, 17: 3, 13: 1,
+  19: 1, 20: 2, 21: 2, 22: 3, 23: 3,
+};
+// La couleur du thème (かず bleu, ながさ vert d'eau, おもさ orange, かさ violet) : [data-matiere] dans kurabe.css.
+const colorer = (cle) => { document.querySelector('.app').dataset.matiere = cle; };
+export function lancerActivite(a) {
+  colorer(themeDe(a));
+  commencer(a.n);
+  return a.etude ? demarrerEtude(a.etude) : demarrer(a.n);
+}
 // Numéro affiché : 1, 2, 3… dans chaque onglet (les もんだい, puis les べんきょう).
 // Trois groupes : もんだい, べんきょう, puis ね、しっていた？ (la culture : むかしは…).
 const groupeDe = (a) => a.groupe || (a.etude ? 'etude' : 'probleme');
@@ -161,7 +176,7 @@ function contenuActiviteMV(code) {
         + `<text x="83" y="51" text-anchor="middle" style="${texte};font-size:10px">10g</text><text x="136" y="46" text-anchor="middle" style="${texte};font-size:12px">100g</text>`
         + `<text x="206" y="40" text-anchor="middle" style="${texte};font-size:16px">1kg</text>`;
     case 'k-compter':
-      return [0, 1, 2, 3, 4].map((k) => `<text x="${20 + k * 30}" y="44" style="font-size:24px">🍎</text>`).join('')
+      return [0, 1, 2, 3, 4].map((k) => dessinDans('🍎', 14 + k * 30, 20, 28)).join('')
         + `<text x="185" y="46" style="${texte};font-size:30px">5</text>`;
     case 'k-lire':
       return `<text x="20" y="48" style="${texte};font-size:40px">7</text><path d="M60 34h40M92 26l8 8-8 8" style="${trait}"/>`
@@ -171,10 +186,10 @@ function contenuActiviteMV(code) {
         + '<circle cx="200" cy="27" r="6" style="fill:var(--o5)"/><circle cx="216" cy="27" r="6" style="fill:var(--o5)"/>'
         + `<text x="80" y="60" style="${texte};font-size:18px">10 10 10 ＋ 2</text>`;
     case 'k-compteur':
-      return [0, 1, 2].map((k) => `<text x="${8 + k * 30}" y="44" style="font-size:24px">🐟</text>`).join('')
+      return [0, 1, 2].map((k) => dessinDans('🐟', 6 + k * 30, 20, 28)).join('')
         + `<text x="104" y="44" style="${texte};font-size:26px">3びき</text>`;
     case 'k-oto':
-      return `<text x="8" y="44" style="font-size:24px">✏️</text><text x="40" y="30" style="${texte};font-size:18px">1 3 6 8 10</text>`
+      return `${dessinDans('✏️', 4, 18, 30)}<text x="40" y="30" style="${texte};font-size:18px">1 3 6 8 10</text>`
         + `<text x="40" y="56" style="fill:var(--o5);font-size:20px;font-weight:700">っぽん ぼん</text>`;
     case 'k-comparer':
       return `<text x="20" y="46" style="${texte};font-size:32px">21</text><text x="88" y="46" style="${texte};font-size:30px">12</text>${question}`;
@@ -200,11 +215,11 @@ function contenuActiviteMV(code) {
         + `<text x="110" y="44" style="${texte}">＝ 1もんめ</text>`;
     case 'lecon-corps':
       return '<rect x="10" y="10" width="236" height="12" rx="3" style="fill:var(--bois)"/>'
-        + [0, 1, 2, 3].map((k) => `<path d="M${14 + k * 58} 34h52" style="stroke:var(--o2);stroke-width:3"/><text x="${30 + k * 58}" y="60" style="font-size:22px">✋</text>`).join('');
+        + [0, 1, 2, 3].map((k) => `<path d="M${14 + k * 58} 34h52" style="stroke:var(--o2);stroke-width:3"/>${dessinDans('✋', 28 + k * 58, 38, 24)}`).join('');
     case 'lecon-shaku':
       return '<rect x="10" y="20" width="236" height="34" rx="4" style="fill:var(--bois)"/>'
         + Array.from({ length: 11 }, (_, k) => `<path d="M${10 + k * 22.4} 20v12" style="stroke:var(--encre);stroke-width:2"/>`).join('')
-        + '<rect x="10" y="20" width="22.4" height="34" style="fill:var(--o5);opacity:.4"/><text x="12" y="16" style="font-size:16px">🧒</text>';
+        + '<rect x="10" y="20" width="22.4" height="34" style="fill:var(--o5);opacity:.4"/>' + dessinDans('🧒', 10, 0, 19);
     case 'lecon-gou':
       return `${verre(60, 44, 'var(--eau)', 40)}<text x="62" y="20" style="${texte};font-size:14px">1ごう</text>`
         + `<path d="M110 34h30M132 26l8 8-8 8" style="${trait}"/><text x="152" y="44" style="${texte}">180 mL</text>`;
@@ -297,8 +312,9 @@ export function rendreAccueil() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'theme';
+    b.dataset.matiere = th.cle;
     b.setAttribute('aria-pressed', String(th === actif));
-    b.innerHTML = `${th.icone}<span>${html(th.titre)}</span>`;
+    b.innerHTML = `<span class="theme-icone">${th.icone}</span><span>${html(th.titre)}</span>`;
     activable(b, () => {
       if (th === actif) return;
       ecrireReglages({ theme: th.cle });
@@ -307,9 +323,32 @@ export function rendreAccueil() {
     });
     nav.append(b);
   });
+  colorer(actif.cle);
   const zone = $('activites');
   zone.replaceChildren();
   zone.scrollTop = 0;
+  // Où il en est : « 9この うち 3こ できた », et la prochaine activité pas encore finie.
+  const visiblesTheme = ordreTheme(actif.cle).filter((a) => reglages.activites.includes(a.n));
+  const nbFaites = visiblesTheme.filter((a) => estFaite(a.n)).length;
+  if (visiblesTheme.length > 1) {
+    const avancement = document.createElement('p');
+    avancement.className = 'avancement';
+    avancement.innerHTML = `<span>${visiblesTheme.length}この うち ${nbFaites}こ できた</span>`
+      + `<span class="avancement-barre" aria-hidden="true"><i style="width:${(nbFaites / visiblesTheme.length) * 100}%"></i></span>`;
+    zone.append(avancement);
+    const suivante = visiblesTheme.find((a) => !estFaite(a.n));
+    if (suivante && nbFaites > 0) {
+      const reprise = document.createElement('button');
+      reprise.type = 'button';
+      reprise.className = 'reprise';
+      reprise.innerHTML = `<span class="vignette">${svgActivite(suivante.barres)}</span>`
+        + `<span class="reprise-texte"><small>つぎは これ</small><strong>${numeroAffiche(suivante)}\u3000${html(suivante.titre)}</strong></span>`
+        + '<span class="reprise-bouton">はじめる</span>';
+      reprise.setAttribute('aria-label', `つぎは これ。 ${numeroAffiche(suivante)}. ${lecture(suivante.titre)}`);
+      activable(reprise, () => lancerActivite(suivante));
+      zone.append(reprise);
+    }
+  }
   const duTheme = ACTIVITES.filter((a) => themeDe(a) === actif.cle);
   const groupes = [
     { titre: ['もんだい'], liste: duTheme.filter((a) => groupeDe(a) === 'probleme') },
@@ -328,9 +367,13 @@ export function rendreAccueil() {
       carte.type = 'button';
       carte.className = 'activite';
       carte.dataset.n = String(a.n);
-      carte.innerHTML = `<span class="numero">${numeroAffiche(a)}</span>${svgActivite(a.barres)}`
-        + `<strong>${html(a.titre)}</strong><span class="sous">${html(a.sous)}</span>`;
-      carte.setAttribute('aria-label', `${numeroAffiche(a)}. ${lecture(a.titre)} ${lecture(a.sous)}`);
+      const niv = NIVEAUX[a.n];
+      const points = niv ? `<span class="niveau" aria-hidden="true">${[1, 2, 3].map((k) => `<i${k <= niv ? ' class="plein"' : ''}></i>`).join('')}</span>` : '';
+      const fait = estFaite(a.n);
+      carte.innerHTML = `<span class="vignette">${svgActivite(a.barres)}</span><span class="numero">${numeroAffiche(a)}</span>`
+        + (fait ? '<span class="fait" aria-hidden="true"></span>' : '')
+        + `<strong>${html(a.titre)}</strong><span class="pied"><span class="sous">${html(a.sous)}</span>${points}</span>`;
+      carte.setAttribute('aria-label', `${numeroAffiche(a)}. ${lecture(a.titre)} ${lecture(a.sous)}${fait ? ' できた' : ''}`);
       activable(carte, () => lancerActivite(a));
       zone.append(carte);
     });

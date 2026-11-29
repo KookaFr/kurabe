@@ -73,9 +73,9 @@ export function elementChiffres(q, { unite = '', W = 320, H = 260 } = {}) {
   const choisi = c.choix !== null;
   const g = choisi ? rangGagnant(c) : -1;
   const ligne = choisi && !c.juste;
-  const t = Math.round(Math.max(32, Math.min(96, (W - (unite ? 36 : 12)) / (n + 0.4), (H - (ligne ? 64 : 8)) / 3.1)));
+  const t = Math.round(Math.max(32, Math.min(96, (W - (unite ? 48 : 28)) / (n + 0.4), (H - (ligne ? 84 : 28)) / 3.1)));
   // La ligne 0 → 9 : dix cases et « → 大きい » sur une ligne, à la taille des chiffres.
-  const l = Math.round(Math.max(18, Math.min(40, t * 0.55, (W - 80) / 10.6)));
+  const l = Math.round(Math.max(16, Math.min(40, t * 0.55, (W - 110) / 10.6)));
   const el = document.createElement('div');
   el.className = 'keta';
   el.style.setProperty('--n', String(n));
@@ -138,7 +138,7 @@ export function elementChiffres(q, { unite = '', W = 320, H = 260 } = {}) {
       const garde = marque && v === (c.petit ? Math.min(x, y) : Math.max(x, y));
       h += `<span class="${marque ? 'marque' : ''}${garde ? ' gagne' : ''}">${v}</span>`;
     }
-    h += `<b class="keta-sens">→ ${htmlMots([OOKI, 'きい'])}</b>`;
+    h += `<b class="keta-sens"><i>→</i>${htmlMots([OOKI, 'きい'])}</b>`;
     suite.innerHTML = h;
     el.append(suite);
   }

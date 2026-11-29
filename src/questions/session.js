@@ -185,6 +185,8 @@ export function rendreQuestion() {
         : { unite: 'cm', W: largeur, H: Math.max(130, dessous) });
       tableau.classList.toggle('a-droite', aDroite);
       etabli.append(tableau);
+      // À droite : les lignes (qu'on touche pour répondre) s'arrêtent avant le tableau, sans passer dessous.
+      if (aDroite) lignes.forEach((l) => { l.el.style.width = `${etabli.clientWidth - tableau.offsetWidth - 36}px`; });
     }
     etabli.append(zoneReperes);
     if (barres) dimensionner();

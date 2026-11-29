@@ -2472,4 +2472,6 @@ aide-memori::before { content: ""; position: absolute; left: -4px; right: -4px; 
 .scene.avec-keta { flex-direction: column; gap: 10px; }
 .scene.avec-keta .keta { margin-top: 0; }
 .etabli .keta.a-droite { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); margin: 0; }
+.keta.a-droite .keta-ligne { max-width: calc(5 * var(--l) + 4 * 3px); }
+.keta.a-droite .keta-sens { display: none; }
 .rangee-mv.compacte .choix-comparer .nb-yomi { font-size: 1rem; }

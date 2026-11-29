@@ -67,17 +67,18 @@ export function messageChoixChiffre(q) {
 
 // Le tableau : flèche, nombre du haut, rangée des ＝, nombre du bas (et l'unité à droite).
 // W, H : la place disponible ; la taille des chiffres s'y adapte.
-export function elementChiffres(q, { unite = '', W = 320, H = 260 } = {}) {
+// etroit : à droite des nombres (petit téléphone) : la ligne 0 → 9 sur deux rangées (0–4, 5–9).
+export function elementChiffres(q, { unite = '', W = 320, H = 260, etroit = false } = {}) {
   const c = q.chiffres;
   const n = c.a.length;
   const choisi = c.choix !== null;
   const g = choisi ? rangGagnant(c) : -1;
   const ligne = choisi && !c.juste;
-  const t = Math.round(Math.max(32, Math.min(96, (W - (unite ? 48 : 28)) / (n + 0.4), (H - (ligne ? 84 : 28)) / 3.1)));
+  const t = Math.round(Math.max(32, Math.min(96, (W - (unite ? 48 : 28)) / (n + 0.4), (H - (ligne ? (etroit ? 100 : 84) : 28)) / 3.1)));
   // La ligne 0 → 9 : dix cases et « → 大きい » sur une ligne, à la taille des chiffres.
-  const l = Math.round(Math.max(16, Math.min(40, t * 0.55, (W - 110) / 10.6)));
+  const l = Math.round(Math.max(16, Math.min(40, t * 0.55, etroit ? (W - 40) / 5.6 : (W - 110) / 10.6)));
   const el = document.createElement('div');
-  el.className = 'keta';
+  el.className = `keta${etroit ? ' a-droite' : ''}`;
   el.style.setProperty('--n', String(n));
   el.style.setProperty('--t', `${t}px`);
   el.style.setProperty('--l', `${l}px`);

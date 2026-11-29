@@ -181,12 +181,11 @@ export function rendreQuestion() {
       // Pas assez de hauteur sous les nombres (petit téléphone) : le tableau va à droite, à la place des barres.
       const aDroite = dessous < 3.1 * 52 + 20 && largeur - etiquettes > 120;
       const tableau = elementChiffres(q, aDroite
-        ? { unite: 'cm', W: largeur - etiquettes, H: etabli.clientHeight - 24 }
+        ? { unite: 'cm', W: largeur - etiquettes, H: etabli.clientHeight - 24, etroit: true }
         : { unite: 'cm', W: largeur, H: Math.max(130, dessous) });
-      tableau.classList.toggle('a-droite', aDroite);
       etabli.append(tableau);
       // À droite : les lignes (qu'on touche pour répondre) s'arrêtent avant le tableau, sans passer dessous.
-      if (aDroite) lignes.forEach((l) => { l.el.style.width = `${etabli.clientWidth - tableau.offsetWidth - 36}px`; });
+      if (aDroite) lignes.forEach((l) => { l.el.style.width = `${Math.max(etiquettes - 8, etabli.clientWidth - tableau.offsetWidth - 36)}px`; });
     }
     etabli.append(zoneReperes);
     if (barres) dimensionner();

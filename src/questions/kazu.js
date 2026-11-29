@@ -4,6 +4,7 @@
    ====================================================================== */
 
 import { $, aleatoire, choisir, entier, melanger } from '../outils.js';
+import { etapeChiffres, tableauChiffres } from './chiffres.js';
 import { cible } from './mv.js';
 import { reglages } from '../reglages.js';
 import { tp } from '../textes-perso.js';
@@ -463,12 +464,16 @@ function rendreComparerKazu(q, scene, W, H, aide) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'carte-nombre choix-comparer';
-      b.innerHTML = nombreYomi(v, q.preuve || aide) + (q.preuve || aide ? htmlBlocs(v, { legende: v >= 10, yomi: false }) : '');
+      const blocs = q.preuve || (aide && !etapeChiffres(q));
+      b.innerHTML = nombreYomi(v, q.preuve || aide) + (blocs ? htmlBlocs(v, { legende: v >= 10, yomi: false }) : '');
       cible(b, k, `${yomiNombre(v)}`);
       rangee.append(b);
     });
     scene.append(rangee);
-    if (q.preuve || aide) ajusterBlocs(rangee, W, H - 2, 26);
+    if (etapeChiffres(q)) {
+      scene.append(tableauChiffres(q, scene, rangee, W, H, ''));
+    }
+    else if (q.preuve || aide) ajusterBlocs(rangee, W, H - 2, 26);
   }
 }
 

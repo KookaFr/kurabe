@@ -9,6 +9,7 @@ import {
   balanceNumerique, etiquetteMesure, nomMV, poserBalance, tournerAiguille,
 } from '../dessins.js';
 import { animationsReduites } from '../ecrans.js';
+import { etapeChiffres, tableauChiffres } from './chiffres.js';
 import { MAX_HAKARI } from '../lecons/moteur.js';
 import { $, choisir, entier, melanger } from '../outils.js';
 import { photos } from '../photos.js';
@@ -1013,6 +1014,9 @@ function rendreMesuresQ(q, scene, W, H) {
     rangee.append(col);
   });
   scene.append(rangee);
+  if (etapeChiffres(q)) {
+    scene.append(tableauChiffres(q, scene, rangee, W, H, q.valeurs[0].affichage.replace(/^[\d.,]+\s*/, '')));
+  }
   cadrans.forEach(([svg, val]) => tournerAiguille(svg, val, q.max));
   if (q.preuve && q.theme === 'kasa' && jauges) preuveVerres({ cap: q.max * 1.1 }, scene, q.valeurs);
 }

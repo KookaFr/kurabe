@@ -27,6 +27,13 @@ export const TEXTES_PERSO = [
   { cle: 'encore', groupe: 'general', prefixe: true, defaut: 'もう いっかい！', fr: 'Réponse fausse (avant l’aide)', ja: '間違えたとき（ヒントの前）' },
   { cle: 'daijoubu', groupe: 'general', prefixe: true, defaut: 'だいじょうぶ！', fr: 'Bouton わからない (avant l’aide)', ja: '「わからない」を押したとき（ヒントの前）' },
   { cle: 'voirReponse', groupe: 'general', prefixe: true, defaut: 'こたえを 見《み》て みよう。', fr: 'わからない une 2e fois : on montre la réponse', ja: '2回目の「わからない」：答えを見せる前' },
+  // Comparer deux nombres de même taille, chiffre par chiffre (cm, g, mL, かず)
+  { cle: 'keta.debut', groupe: 'general', prefixe: true, defaut: '左《ひだり》の 数字《すうじ》から くらべよう。', fr: 'Comparer chiffre par chiffre : début de l’aide', ja: '左の数字から比べる：ヒントの始め' },
+  { cle: 'keta.onaji', groupe: 'general', prefixe: true, defaut: 'ここまでは 同《おな》じ。 つぎの 数字《すうじ》を 見《み》よう。', fr: 'Comparer chiffre par chiffre : les premiers chiffres sont égaux', ja: '左の数字が同じとき' },
+  { cle: 'keta.question', groupe: 'general', defaut: '{あ}と {い}、 どっちが {大小}？', vars: { あ: 3, い: 7, 大小: '大《おお》きい' }, fr: 'Comparer chiffre par chiffre : la question sur deux chiffres', ja: '2つの数字のどちらが大きいか（小さいか）' },
+  { cle: 'keta.juste', groupe: 'general', prefixe: true, defaut: 'そう！', fr: 'Comparer chiffre par chiffre : bon chiffre touché', ja: '正しい数字を選んだとき' },
+  { cle: 'keta.ordre', groupe: 'general', prefixe: true, defaut: 'おしい！ かぞえると、 {小}の あとに {大}が くるね。 あとに くる ほうが 大《おお》きい。', vars: { 小: 3, 大: 7 }, fr: 'Comparer chiffre par chiffre : mauvais chiffre touché', ja: '違う数字を選んだとき' },
+  { cle: 'keta.donc', groupe: 'general', defaut: '{数}の ほうが {大小}。 だから {かず}の ほうが {大小} かず。', vars: { 数: 7, 大小: '大《おお》きい', かず: 73 }, fr: 'Comparer chiffre par chiffre : conclusion', ja: '数字を比べたあとのまとめ' },
   { cle: 'otsukare', groupe: 'general', defaut: 'おつかれさま！', fr: 'Fin d’une série (titre)', ja: '終わり（見出し）' },
   { cle: 'finSerie', groupe: 'general', defaut: '{数}問《もん》 できたよ。', vars: { 数: 6 }, fr: 'Fin d’une série de questions', ja: '問題の終わり' },
   { cle: 'finLecon', groupe: 'general', defaut: 'さいごまで できたね！', fr: 'Fin d’une leçon べんきょう', ja: 'べんきょうの終わり' },

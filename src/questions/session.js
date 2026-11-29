@@ -9,6 +9,9 @@ import { tp } from '../textes-perso.js';
 import { $, echapper } from '../outils.js';
 import { aideKazu, exempleDe } from './kazu.js';
 import {
+  brancherChoixChiffre, elementChiffres, etapeChiffres, messageChiffres, messageChoixChiffre, preparerChiffres, rangGagnant,
+} from './chiffres.js';
+import {
   afficherPreuve, afficherReperes, afficherReperesLibre, aligner, consigneDe, creerLigne, dimensionner,
   explication, genererQuestion, libres, lignes, phraseDe, rappelDe, reinitialiserLongueurs, rendreLibre,
   rendrePhrase, valeurCm,
@@ -34,10 +37,18 @@ export function demarrer(niveau) {
     questions: [...(exemple ? [exemple] : []), ...Array.from({ length: n }, (_, i) => genererQuestion(niveau, i === n - 1, i, n))],
     index: 0,
   };
+  session.questions.forEach(ajouterChiffres);
   montrer('question');
   afficherQuestion();
   // La première fois, 「はかりを よもう」 commence par l'explication 「目もりって なに？」.
   if (session.questions.some((q) => q.type === 'lecture') && !dejaVue('hakari')) ouvrirExplication('hakari', { apres: parlerConsigne });
+}
+
+// Deux nombres de même taille et de même unité : la 1re aide les compare chiffre par chiffre (chiffres.js).
+function ajouterChiffres(q) {
+  if (q.type === 'nombre' && !q.mixte) preparerChiffres(q, q.valeurs[0].cm, q.valeurs[1].cm, q.demande === 'court');
+  else if (q.type === 'mesures' && !q.mixte) preparerChiffres(q, q.valeurs[0].x, q.valeurs[1].x, q.demande === 'moins');
+  else if (q.theme === 'kazu' && q.type === 'comparer') preparerChiffres(q, q.valeurs[0], q.valeurs[1], q.demande === 'moins');
 }
 
 export let debutAffichage = 0;   // le ResizeObserver ignore le changement de taille qui suit l'affichage d'une question
@@ -161,6 +172,20 @@ export function rendreQuestion() {
       etabli.append(l.el);
       lignes.push(l);
     });
+    if (etapeChiffres(q)) {
+      const hLignes = lignes.reduce((h, l) => h + l.el.getBoundingClientRect().height, 0);
+      const dessous = etabli.clientHeight - hLignes - 40;
+      const largeur = etabli.clientWidth - 24;
+      const texte = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
+      const etiquettes = Math.max(...lignes.map((l) => texte(l.etiq))) + 28;
+      // Pas assez de hauteur sous les nombres (petit téléphone) : le tableau va à droite, à la place des barres.
+      const aDroite = dessous < 3.1 * 52 + 20 && largeur - etiquettes > 120;
+      const tableau = elementChiffres(q, aDroite
+        ? { unite: 'cm', W: largeur - etiquettes, H: etabli.clientHeight - 24 }
+        : { unite: 'cm', W: largeur, H: Math.max(130, dessous) });
+      tableau.classList.toggle('a-droite', aDroite);
+      etabli.append(tableau);
+    }
     etabli.append(zoneReperes);
     if (barres) dimensionner();
     if (q.preuve) afficherPreuve();
@@ -353,11 +378,11 @@ function donnerAide(q, debut, erreur) {
   }
   if (q.theme === 'kazu' && q.aide < q.aideMax) {
     q.aide += 1;
-    message = aideKazu(q);
+    message = etapeChiffres(q) ? messageChiffres(q) : aideKazu(q);
     rendreQuestion();
   } else if ((q.type === 'nombre' || q.type === 'mesures') && q.aide < q.aideMax) {
     q.aide += 1;
-    message = messageAide(q);
+    message = etapeChiffres(q) ? messageChiffres(q) : messageAide(q);
     rendreQuestion();
   } else if (q.type === 'devine' || q.type === 'transvaser') {
     rendreQuestion();
@@ -404,6 +429,26 @@ function parlerPuisRelancer(message, q) {
   numero = paroles;
 }
 
+/* ----- Comparer chiffre par chiffre : on a touché un chiffre (ou わからない) -----
+   Le message conclut (« 7の ほうが 大きい。 だから 73の ほうが 大きい かず。 ») et la question revient. */
+function montrerChiffre(q, r, sansSavoir = false) {
+  const c = q.chiffres;
+  c.choix = r;
+  c.juste = !sansSavoir && r === rangGagnant(c);
+  c.montre = sansSavoir;
+  if (!sansSavoir) (c.juste ? sons.succes : sons.oups)();
+  const m = messageChoixChiffre(q);
+  const message = sansSavoir ? [...tp('daijoubu'), ...sansOshii(m, true)] : m;
+  rendreQuestion();
+  $('retour').innerHTML = htmlMots(message);
+  $('retour').classList.toggle('ok', c.juste);
+  parlerPuisRelancer(message, q);
+}
+brancherChoixChiffre((r) => {
+  const q = courante();
+  if (etapeChiffres(q) && q.chiffres.choix === null) montrerChiffre(q, r);
+});
+
 /* ----- わからない -----
    1re fois (et tant qu'il reste une aide : barres, balance, verres…) : « だいじょうぶ！ » et un conseil.
    Ensuite : la réponse, montrée avec sa preuve, sans reproche ; on passe à la suite avec つぎへ. */
@@ -411,6 +456,10 @@ export function nePasSavoir() {
   const q = courante();
   if (q.resolu) return;
   q.sansSavoir = (q.sansSavoir || 0) + 1;
+  if (etapeChiffres(q) && q.chiffres.choix === null) {
+    montrerChiffre(q, rangGagnant(q.chiffres), true);
+    return;
+  }
   const resteAide = ((q.type === 'nombre' || q.type === 'mesures' || q.theme === 'kazu') && q.aide < q.aideMax)
     || (q.type === 'libre' && !q.aligne) || (q.type === 'transvaser' && q.etape === 'avant')
     || (q.type === 'devine' && q.etape === 'devine');

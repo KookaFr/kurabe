@@ -112,6 +112,8 @@ export const TEXTES_PERSO = [
   { cle: 'okane.tariru', groupe: 'okane', defaut: '{もの}を かいたい。 おかねは たりる？', vars: { もの: 'パン' }, fr: 'たりる？ : la question', ja: '「たりる？」問題' },
   { cle: 'okane.payer', groupe: 'okane', defaut: '{もの}を かおう。 ちょうど {円} はらってね。', vars: { もの: 'パン', 円: '130円' }, fr: 'はらって みよう : la question', ja: '「はらって みよう」問題' },
   { cle: 'okane.trier', groupe: 'okane', prefixe: true, defaut: '大《おお》きい おかねから ならべよう。', fr: 'Aide : les pièces se rangent, de la plus grande à la plus petite', ja: 'ヒント：大きいお金から並べる（動く）' },
+  { cle: 'okane.toucher', groupe: 'okane', defaut: 'おかねを さわって ならべよう', fr: 'Pièces en vrac : on les touche pour les ranger (écrit dans la rangée vide)', ja: 'お金をさわるとここに並ぶ（空の列）' },
+  { cle: 'okane.ranges', groupe: 'okane', prefixe: true, defaut: 'ぜんぶ ならんだね。 大《おお》きい おかねから かぞえよう。', fr: 'Toutes les pièces rangées par l’élève', ja: '全部並べたとき' },
   { cle: 'okane.compter', groupe: 'okane', prefixe: true, defaut: '大《おお》きい おかねから かぞえよう。', fr: 'Aide : on compte en cumulant (chaque pièce s’allume)', ja: 'ヒント：大きいお金から数える' },
   { cle: 'okane.total', groupe: 'okane', prefixe: true, defaut: 'ぜんぶで {円}。', vars: { 円: '132円' }, fr: 'Aide et explication : le total', ja: 'ぜんぶで〇円' },
   { cle: 'okane.ecritTotal', groupe: 'okane', defaut: 'ぜんぶで {円}', vars: { 円: '132円' }, fr: 'Le total écrit sous les pièces', ja: 'お金の下の合計' },

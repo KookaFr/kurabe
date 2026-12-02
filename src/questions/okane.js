@@ -492,16 +492,60 @@ function zonePieces(q, liste, { trie, compte, groupesVus, tactile } = {}) {
     });
   } else {
     zone.style.setProperty('--cols', String(liste[0]?.cols || 5));
+    // Seules les rangées où il reste des pièces (la zone rapetisse à mesure qu'on range).
+    const rangees = [...new Set(liste.map((p) => Math.floor(p.c / (p.cols || 5))))].sort((a, b) => a - b);
     liste.forEach((p) => {
       const el = elementPiece(q, p, { tactile });
       const cols = p.cols || 5;
       el.style.gridColumn = String((p.c % cols) + 1);
-      el.style.gridRow = String(Math.floor(p.c / cols) + 1);
+      el.style.gridRow = String(rangees.indexOf(Math.floor(p.c / cols)) + 1);
       el.style.setProperty('--r', `${p.r}deg`);
       zone.append(el);
     });
   }
   return zone;
+}
+
+// En vrac (いくら？, たりる？) : l'élève range lui-même. On touche une pièce, elle glisse dans la rangée de sa
+// valeur (les rangées vont toujours du plus grand au plus petit, quel que soit l'ordre des touches) ; quand
+// tout est rangé, « ぜんぶ ならんだね。 大きい おかねから かぞえよう。 ».
+function zonesARanger(q, { compte } = {}) {
+  const bloc = document.createElement('div');
+  bloc.className = 'okane-tri';
+  const ranges = q.pieces.filter((p) => p.range);
+  const restent = q.pieces.filter((p) => !p.range);
+  const boite = zonePieces(q, ranges, { trie: true, compte });
+  boite.classList.add('okane-rangees');
+  if (!ranges.length) {
+    const aide = document.createElement('span');
+    aide.className = 'okane-indice';
+    aide.innerHTML = html(tp('okane.toucher'));
+    boite.append(aide);
+  }
+  const vrac = zonePieces(q, restent, { tactile: !q.resolu });
+  vrac.querySelectorAll('button.okane-piece').forEach((el) => {
+    const p = restent.find((x) => x.id === el.dataset.id);
+    el.setAttribute('aria-label', `${p.v}えん`);
+    activable(el, () => rangerPiece(q, p.id));
+  });
+  bloc.append(boite, vrac);
+  return bloc;
+}
+
+function rangerPiece(q, id) {
+  if (q.resolu || q.trie || courante() !== q) return;
+  const p = q.pieces.find((x) => x.id === id);
+  if (!p || p.range) return;
+  q.flip = new Map([...document.querySelectorAll('.okane-piece[data-id]')].map((el) => [el.dataset.id, el.getBoundingClientRect()]));
+  p.range = true;
+  const fini = q.pieces.every((x) => x.range);
+  if (fini) {
+    q.trie = true;
+    q.pieces = parValeur(q.pieces);
+  }
+  rendreQuestion();
+  if (fini) conseiller(q, tp('okane.ranges'));
+  else parler([yen(p.v)]);
 }
 
 function elementPiece(q, p, { cumul, compte, tactile } = {}) {
@@ -575,16 +619,16 @@ function rendreIkura(q, scene, W, H) {
   const trie = q.trie || fini;
   const compte = m.compte || fini;
   const groupesVus = m.groupes || fini;
-  const zone = zonePieces(q, q.pieces, { trie, compte, groupesVus });
+  const zone = trie ? zonePieces(q, q.pieces, { trie, compte, groupesVus }) : zonesARanger(q, { compte });
   if (m.compteVu || fini) zone.classList.add('avec-cumul');
   scene.append(zone);
   if (m.total || fini) scene.append(totalVu(q.valeur));
   const cols = q.pieces[0]?.cols || 5;
   const d = trie
     ? diametre(q.pieces, W, H - (m.total || fini ? 52 : 0), { hEtiq: (m.compteVu || fini ? 28 : 0) + (groupesVus ? 26 : 0) })
-    : Math.min(120, (W - 12) / (cols * 1.1), (H - 8) / 2.3);
+    : Math.min(110, (W - 12) / (cols * 1.1), (H - 8) / 3.4);
   ajuster(scene, W, H, d);
-  glisser(q, zone);
+  glisser(q, scene);
 }
 
 // « ぜんぶで 132円 » sous les pièces.
@@ -629,7 +673,7 @@ function rendreTariru(q, scene, W, H) {
   const trie = q.trie || fini;
   // Avec les barres (2e aide, réponse), le total est sur la barre : plus besoin des nombres sous les pièces.
   const barres = m.barres || fini;
-  const zone = zonePieces(q, q.pieces, { trie, compte: (m.compte || fini) && !barres });
+  const zone = trie ? zonePieces(q, q.pieces, { trie, compte: (m.compte || fini) && !barres }) : zonesARanger(q);
   if (m.compteVu && !barres) zone.classList.add('avec-cumul');
   saifu.append(titre, zone);
   // Avec les barres, le total est écrit sur la barre « もって いる ».
@@ -641,14 +685,14 @@ function rendreTariru(q, scene, W, H) {
   const wSaifu = etroit ? W - 20 : W * 0.6;
   const hSaifu = H - (etroit ? 70 : 0) - (m.barres || fini ? 70 : 0) - 40;
   const cols = q.pieces[0]?.cols || 5;
-  const d = trie ? diametre(q.pieces, wSaifu, hSaifu, { hEtiq: m.compteVu && !barres ? 28 : 0 }) : Math.min(100, (wSaifu - 12) / (cols * 1.1), (hSaifu - 8) / 2.3);
+  const d = trie ? diametre(q.pieces, wSaifu, hSaifu, { hEtiq: m.compteVu && !barres ? 28 : 0 }) : Math.min(100, (wSaifu - 12) / (cols * 1.1), (hSaifu - 8) / 3.4);
   ajuster(scene, W, H, d);
   // Petit écran, avec les barres : la chose à acheter s'efface (son prix est sur la barre « ねだん »).
   if ((m.barres || fini) && etroit && depasse(scene, W, H)) {
     article.hidden = true;
     ajuster(scene, W, H, d);
   }
-  glisser(q, zone);
+  glisser(q, scene);
 }
 
 // Deux barres à la même échelle : l'argent qu'on a, et le prix.

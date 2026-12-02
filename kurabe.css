@@ -2759,6 +2759,16 @@ button.okane-piece:focus-visible { outline: 3px solid var(--action); outline-off
 .okane-plateau .okane-titre { font-size: 1.1rem; color: var(--encre); }
 .okane-porte { border-style: dashed; border-width: 2px; }
 .okane-zone.okane-pose { min-height: calc(var(--d) * .9); }
+/* Ranger soi-même : la rangée (en haut) se remplit à mesure qu'on touche les pièces en vrac (en bas). */
+.okane-tri { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.okane-zone.okane-rangees {
+  align-items: center; width: min(100%, 560px); padding: 4px 10px;
+  border: 2px dashed color-mix(in srgb, var(--action) 45%, var(--bord)); border-radius: var(--rayon);
+  background: color-mix(in srgb, var(--action) 5%, transparent);
+}
+.okane-zone.okane-rangees:has(.okane-piece) { min-height: calc(var(--d) * 1.1); }
+.okane-indice { align-self: center; color: var(--encre-douce); font-size: .95rem; font-weight: 700; text-align: center; }
+.okane-tri .okane-zone.vrac button.okane-piece { cursor: pointer; }
 .okane-article.okane-ligne, .okane-haut.etroit .okane-a-acheter { max-width: 100%; }
 .okane-ligne .okane-nom, .okane-haut.etroit .okane-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 560px) {

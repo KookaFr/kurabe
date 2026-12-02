@@ -18,3 +18,6 @@ try { hash = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 
 const version = `kurabe-v${numero}-${hash}`;
 fs.writeFileSync(fichier, source.replace(actuel[0], `const VERSION = '${version}';`));
 console.log(`sw.js : VERSION = ${version}`);
+// Le numéro de version, affiché en bas de l'espace parents (pour savoir quelle version tourne sur l'appareil).
+fs.writeFileSync(path.join(__dirname, '..', 'src', 'version.js'),
+  `// Écrit par outils/version.js (npm run version-sw) : ne pas modifier à la main.\nexport const VERSION = 'v${numero}';\n`);

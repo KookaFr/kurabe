@@ -3,6 +3,7 @@
    ====================================================================== */
 
 import { ACTIVITES, numeroAffiche, ordreTheme, themeDe, THEMES } from './accueil.js';
+import { VERSION } from './version.js';
 import { appliquerAnimations } from './ecrans.js';
 import { $, echapper } from './outils.js';
 import { definirPhotos, photos, urlPhoto, urlsPhotos } from './photos.js';
@@ -686,8 +687,8 @@ export function rendreParents() {
   const mention = document.createElement('p');
   mention.className = 'mention-licence';
   mention.textContent = reglages.langue === 'ja'
-    ? '© 2026 KookaFr ・ 非営利の利用のみ（PolyForm Noncommercial 1.0.0）'
-    : '© 2026 KookaFr · Utilisation non commerciale seulement (licence PolyForm Noncommercial 1.0.0)';
+    ? `くらべよう ${VERSION} ・ © 2026 KookaFr ・ 非営利の利用のみ（PolyForm Noncommercial 1.0.0）`
+    : `くらべよう ${VERSION} · © 2026 KookaFr · Utilisation non commerciale seulement (licence PolyForm Noncommercial 1.0.0)`;
   zone.append(mention);
   zone.scrollTop = defilement;
 }

@@ -2723,6 +2723,10 @@ button.okane-piece:focus-visible { outline: 3px solid var(--action); outline-off
 .okane-rangee { display: flex; gap: 14px; justify-content: center; width: 100%; }
 .choix-prix { flex: 0 1 300px; min-width: 0; height: var(--h); cursor: pointer; touch-action: manipulation; }
 .choix-prix.juste { border-color: var(--bon); background: var(--bon-fond); }
+@media (max-width: 560px) {
+  .choix-prix { padding: 8px 4px; }
+  .choix-prix .okane-prix { padding: 1px 6px; font-size: clamp(1.05rem, 5.6vw, 1.5rem); }
+}
 .choix-prix:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
 .okane-haut { display: flex; gap: 14px; align-items: stretch; justify-content: center; width: 100%; }
 .okane-haut.etroit { flex-direction: column; align-items: stretch; gap: 8px; }

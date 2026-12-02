@@ -146,9 +146,31 @@ const installation = {
         if (!sw) return;
         sw.addEventListener('statechange', () => { if (sw.state === 'installed' && reg.waiting) proposer(reg.waiting); });
       });
-      // Au retour dans l'app après un moment, on regarde s'il y a du nouveau.
+      // Au retour dans l'app, et toutes les 15 minutes quand elle reste ouverte, on regarde s'il y a du nouveau.
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+      setInterval(() => { if (!document.hidden) reg.update().catch(() => {}); }, 15 * 60 * 1000);
     }).catch(() => {});
+  },
+  // Espace parents : chercher une nouvelle version tout de suite. Renvoie 'nouvelle' (prête : activer() la met
+  // en service), 'a-jour', 'hors-ligne' (pas de réseau) ou 'impossible' (pas de service worker ici).
+  async verifier() {
+    if (!this.possible) return 'impossible';
+    const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
+    if (!reg) return 'impossible';
+    try {
+      await reg.update();
+    } catch {
+      return 'hors-ligne';
+    }
+    const attendre = (sw) => new Promise((ok) => {
+      if (sw.state === 'installed' || sw.state === 'redundant') { ok(); return; }
+      sw.addEventListener('statechange', () => { if (sw.state === 'installed' || sw.state === 'redundant') ok(); });
+    });
+    if (reg.installing) await attendre(reg.installing);
+    return reg.waiting ? 'nouvelle' : 'a-jour';
+  },
+  activer() {
+    navigator.serviceWorker.getRegistration().then((reg) => { if (reg && reg.waiting) reg.waiting.postMessage({ type: 'activer' }); });
   },
 };
 

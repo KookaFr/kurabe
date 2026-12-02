@@ -18,8 +18,17 @@ const FICHIERS = [
 self.addEventListener('install', (ev) => {
   // cache: 'reload' : on va chercher les fichiers sur le réseau, jamais dans le cache HTTP du navigateur
   // (sinon un module vieux de quelques minutes pouvait se retrouver dans le nouveau cache).
+  // Polices et icônes ne changent pas d'une version à l'autre : on les reprend de la version déjà installée
+  // (la mise à jour se télécharge plus vite, et réussit même si on ferme l'app peu après).
+  const fixes = (f) => /\/polices\/|\/icone/.test(f);
   ev.waitUntil(caches.open(VERSION)
-    .then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: 'reload' }))))
+    .then((c) => Promise.all(FICHIERS.map(async (f) => {
+      const ancien = fixes(f) ? await caches.match(f) : null;
+      if (ancien) return c.put(f, ancien);
+      const r = await fetch(new Request(f, { cache: 'reload' }));
+      if (!r.ok) throw new Error(`${f} : ${r.status}`);
+      return c.put(f, r);
+    })))
     // Les versions 30 et plus anciennes n'ont pas la barre « あたらしく する » : on les remplace tout de suite,
     // comme elles le faisaient elles-mêmes (la nouvelle version s'affiche au prochain lancement).
     .then(() => caches.keys())

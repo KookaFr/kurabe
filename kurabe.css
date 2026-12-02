@@ -2570,3 +2570,7 @@ html[data-motion="reduce"] .conv-case { transition: none; }
 .ex-nom { font-size: clamp(.78rem, 3.3vw, .95rem); color: var(--encre-douce); line-height: 1.35; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .exemples { animation: none; } }
 html[data-motion="reduce"] .exemples { animation: none; }
+
+/* Espace parents : la version et « chercher une nouvelle version ». */
+.ligne-maj { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.etat-maj { margin: 0; flex: 1 1 14em; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

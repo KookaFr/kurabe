@@ -113,6 +113,14 @@ const TEXTES = {
     animAuto: 'Comme l’appareil',
     animReduites: 'Réduites',
     ipad: 'Sur la tablette ou le smartphone',
+    version: 'Version',
+    chercherMaj: 'Chercher une nouvelle version',
+    majCherche: 'Recherche… (téléchargement de la nouvelle version s’il y en a une)',
+    majAJour: 'C’est la dernière version.',
+    majNouvelle: 'Une nouvelle version est prête.',
+    majInstaller: 'Mettre à jour maintenant',
+    majHorsLigne: 'Impossible de vérifier : l’appareil n’est pas connecté à Internet.',
+    majImpossible: 'Les mises à jour sont automatiques ici (pas d’installation hors ligne).',
     ipadAide: 'iPad : Safari › Partager › « Sur l’écran d’accueil ». Pour empêcher de sortir de l’outil : Réglages › Accessibilité › Accès guidé. Android (Samsung) : Chrome › menu ⋮ › « Ajouter à l’écran d’accueil » ou « Installer l’application ». Pour bloquer l’écran sur l’outil : Paramètres › Sécurité › Épingler les applications. Les photos ajoutées restent sur l’appareil où elles ont été prises : ajoutez-les sur chaque appareil.',
     photoTitre: 'Nouvelle photo',
     recadrer: 'Encadrez l’objet exactement d’un bout à l’autre : la largeur du cadre correspond à sa longueur.',
@@ -231,6 +239,14 @@ const TEXTES = {
     animAuto: '端末の設定どおり',
     animReduites: '少なく',
     ipad: 'タブレット・スマートフォンで使う',
+    version: 'バージョン',
+    chercherMaj: '新しいバージョンをさがす',
+    majCherche: 'さがしています…（新しいバージョンがあればダウンロードします）',
+    majAJour: 'これが最新のバージョンです。',
+    majNouvelle: '新しいバージョンの準備ができました。',
+    majInstaller: '今すぐ新しくする',
+    majHorsLigne: 'インターネットにつながっていないので、たしかめられません。',
+    majImpossible: 'ここでは自動で新しくなります（オフライン用のインストールなし）。',
     ipadAide: 'iPad：Safari › 共有 › 「ホーム画面に追加」。他のアプリに移らないように：設定 › アクセシビリティ › アクセスガイド。Android（Galaxy）：Chrome › メニュー ⋮ › 「ホーム画面に追加」または「アプリをインストール」。画面の固定：設定 › セキュリティ › アプリの固定。写真は撮った端末の中だけにあるので、端末ごとに追加してください。',
     photoTitre: '新しい写真',
     recadrer: '物の端から端までぴったり囲んでください。枠の幅が物の長さになります。',
@@ -682,7 +698,36 @@ export function rendreParents() {
 
   const bIpad = bloc(t('ipad'), t('ipadAide'));
 
-  zone.append(bLangue, bActivites, bPhotos, bVoix, bToucher, blocTextes(), bIpad);
+  // La version qui tourne sur cet appareil, et chercher une nouvelle version tout de suite.
+  const bVersion = bloc(`${t('version')} : くらべよう ${VERSION}`);
+  const ligneMaj = document.createElement('div');
+  ligneMaj.className = 'ligne-maj';
+  const chercher = document.createElement('button');
+  chercher.type = 'button';
+  chercher.className = 'btn btn-petit';
+  chercher.textContent = t('chercherMaj');
+  const etat = document.createElement('p');
+  etat.className = 'etat-maj';
+  etat.setAttribute('role', 'status');
+  chercher.onclick = async () => {
+    chercher.disabled = true;
+    etat.textContent = t('majCherche');
+    const r = await plateforme.installation.verifier();
+    chercher.disabled = false;
+    etat.textContent = t({ nouvelle: 'majNouvelle', 'a-jour': 'majAJour', 'hors-ligne': 'majHorsLigne' }[r] || 'majImpossible');
+    if (r === 'nouvelle') {
+      const installer = document.createElement('button');
+      installer.type = 'button';
+      installer.className = 'btn btn-petit btn-principal';
+      installer.textContent = t('majInstaller');
+      installer.onclick = () => plateforme.installation.activer();
+      etat.append(' ', installer);
+    }
+  };
+  ligneMaj.append(chercher, etat);
+  bVersion.append(ligneMaj);
+
+  zone.append(bLangue, bActivites, bPhotos, bVoix, bToucher, blocTextes(), bIpad, bVersion);
   // La licence : usage non commercial (LICENSE.md).
   const mention = document.createElement('p');
   mention.className = 'mention-licence';

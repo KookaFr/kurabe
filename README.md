@@ -201,7 +201,7 @@ Vérifier : `npm run lint` (ESLint) et `npm test` (test de fumée Playwright sur
 
 Police : `polices/` contient BIZ UDPGothic réduite aux caractères de l'application (environ 150 Ko par graisse au lieu de 2,2 Mo) ; les polices complètes sont dans `polices/complet/` et ne sont jamais téléchargées par l'app. Après avoir ajouté des textes avec de nouveaux kanji : `python3 outils/police.py` (il faut `pip install fonttools brotli`). Un caractère absent s'affiche quand même, avec la police du système.
 
-Mise en ligne : `npm run version-sw <numéro>` change la version du service worker. Les appareils reçoivent la nouvelle version en arrière-plan, puis la barre 「あたらしく する」 la propose à l'accueil ; les fichiers d'une version ne sont jamais mélangés avec ceux de la suivante.
+Mise en ligne : `npm run version-sw <numéro>` change la version du service worker. Les appareils reçoivent la nouvelle version en arrière-plan, puis la barre 「あたらしく する」 la propose à l'accueil ; les fichiers d'une version ne sont jamais mélangés avec ceux de la suivante. Elle écrit aussi `src/version.js` : le numéro affiché dans l'espace parents (rubrique « Version »), avec le bouton « Chercher une nouvelle version » qui dit si c'est la dernière version, ou propose « Mettre à jour maintenant ». L'appli cherche aussi toute seule au lancement, au retour dans l'appli et toutes les 15 minutes. Polices et icônes sont reprises de la version déjà installée : une mise à jour ne télécharge que le code (environ 0,8 Mo), elle est prête plus vite, et une app fermée trop tôt ne la bloque plus.
 
 ## インストール / Installation
 

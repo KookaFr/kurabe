@@ -11,6 +11,7 @@ import {
 import { animationsReduites } from '../ecrans.js';
 import { etapeChiffres, tableauChiffres } from './chiffres.js';
 import { conversionMontree, elementConversion, etapeConversion } from './conversion.js';
+import { elementExemples } from './exemples.js';
 import { MAX_HAKARI } from '../lecons/moteur.js';
 import { $, choisir, entier, melanger } from '../outils.js';
 import { photos } from '../photos.js';
@@ -981,7 +982,8 @@ function rendreTransvaserQ(q, scene, W, H) {
 
 // Nombres seuls (g, kg, mL, L). L'aide convertit dans la même unité, puis montre はかり ou verres doseurs.
 function rendreMesuresQ(q, scene, W, H) {
-  const jauges = q.aide >= q.aideMax;
+  // Après l'explication, « たとえば » : deux choses réelles à la place des balances ou des verres doseurs.
+  const jauges = q.aide >= q.aideMax && !q.exemplesVus;
   const u = uniteDe(q.theme);
   const colW = Math.min(330, (W - 20) / 2);
   const rangee = document.createElement('div');
@@ -1026,6 +1028,10 @@ function rendreMesuresQ(q, scene, W, H) {
   }
   cadrans.forEach(([svg, val]) => tournerAiguille(svg, val, q.max));
   if (q.preuve && q.theme === 'kasa' && jauges) preuveVerres({ cap: q.max * 1.1 }, scene, q.valeurs);
+  if (q.exemplesVus) {
+    scene.classList.add('avec-keta');
+    scene.append(elementExemples(q, { H: H - rangee.getBoundingClientRect().height - 16 }));
+  }
 }
 
 /* ----- Lire la はかり (questions et leçons) ----- */

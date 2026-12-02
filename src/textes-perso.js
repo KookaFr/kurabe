@@ -28,6 +28,10 @@ export const TEXTES_PERSO = [
   { cle: 'daijoubu', groupe: 'general', prefixe: true, defaut: 'だいじょうぶ！', fr: 'Bouton わからない (avant l’aide)', ja: '「わからない」を押したとき（ヒントの前）' },
   { cle: 'voirReponse', groupe: 'general', prefixe: true, defaut: 'こたえを 見《み》て みよう。', fr: 'わからない une 2e fois : on montre la réponse', ja: '2回目の「わからない」：答えを見せる前' },
   // Comparer deux nombres de même taille, chiffre par chiffre (cm, g, mL, かず)
+  // たとえば : des choses réelles à la fin des questions sur des nombres (cm, m と cm, g, kg と g, mL, L と mL)
+  { cle: 'ex.debut', groupe: 'general', prefixe: true, defaut: 'たとえば、', fr: 'Exemples réels : début (après l’explication)', ja: 'たとえば（説明のあと）' },
+  { cle: 'ex.environ', groupe: 'general', prefixe: true, defaut: '{数}は {もの} くらい。', vars: { 数: '2 m', もの: 'バスケの せんしゅ' }, fr: 'Exemples réels : environ la taille d’une chose', ja: '～くらい' },
+  { cle: 'ex.pres', groupe: 'general', prefixe: true, defaut: '{数}は {もの}より すこし {形}。', vars: { 数: '240 cm', もの: 'たった クマ', 形: '大《おお》きい' }, fr: 'Exemples réels : un peu plus ou un peu moins qu’une chose', ja: '～より すこし 大きい・小さい' },
   // Pourquoi 1 m ＝ 100 cm (1 kg ＝ 1000 g, 1 L ＝ 1000 mL) : la 1re aide de « m と cm », « kg と g », « L と mL »
   { cle: 'conv.question', groupe: 'general', prefixe: true, defaut: '{一}は なん {小}かな？', vars: { 一: '1 m', 小: 'cm' }, fr: 'Conversion : la question (une barre de 1 m apparaît)', ja: '換算：1 mは何cm？' },
   { cle: 'conv.morceaux', groupe: 'general', prefixe: true, defaut: '{片}の まとまりが 10こ。', vars: { 片: '10 cm' }, fr: 'Conversion : la barre se coupe en 10 morceaux', ja: '換算：10このまとまり' },

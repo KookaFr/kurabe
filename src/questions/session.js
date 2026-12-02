@@ -9,6 +9,7 @@ import { tp } from '../textes-perso.js';
 import { $, echapper } from '../outils.js';
 import { aideKazu, exempleDe } from './kazu.js';
 import { conversionMontree, elementConversion, etapeConversion, etapesConversion, faireConversion } from './conversion.js';
+import { elementExemples, exemplesDe, phraseExemples } from './exemples.js';
 import {
   brancherChoixChiffre, brancherReponseChiffres, elementChiffres, etapeChiffres, etapesChiffres, faireEtape, messageChoixChiffre,
   preparerChiffres, questionChiffres, rangGagnant,
@@ -160,7 +161,8 @@ export function rendreQuestion() {
   if (q.type === 'nombre') {
     etabli.classList.add('nombres');
     etabli.classList.remove('sans-noms');
-    const barres = q.aide >= q.aideMax;
+    // Après l'explication, « たとえば » : les deux nombres et deux choses réelles (à la place des barres).
+    const barres = q.aide >= q.aideMax && !q.exemplesVus;
     q.valeurs.forEach((v, i) => {
       const l = creerLigne(objetDessine('tepu', v.cm, v.couleur), true, [segValeur(v)]);
       l.index = i;
@@ -216,6 +218,16 @@ export function rendreQuestion() {
       if (aDroite) lignes.forEach((l) => { l.el.style.width = `${Math.max(etiquettes - 8, etabli.clientWidth - tableau.offsetWidth - 36)}px`; });
     }
     etabli.append(zoneReperes);
+    if (q.exemplesVus) {
+      etabli.classList.add('avec-conv');
+      const st = getComputedStyle(etabli);
+      const interieur = etabli.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom);
+      const hLignes = lignes.reduce((h, l) => h + l.el.getBoundingClientRect().height, 0) + (parseFloat(st.rowGap) || 0) * lignes.length;
+      etabli.append(elementExemples(q, { H: interieur - hLignes - 4 }));
+      etabli.append(zoneReperes);
+      majBoutonAide();
+      return;
+    }
     if (barres) dimensionner();
     if (q.preuve) afficherPreuve();
     else if (q.indices && barres) afficherReperes();
@@ -401,7 +413,9 @@ function resoudre(q, message, trouve) {
   $('retour').innerHTML = htmlMots(message);
   $('retour').classList.toggle('ok', trouve);
   afficherRappel(q);
-  parler(message);
+  // Questions sur des nombres (cm, m と cm, g, kg と g, mL, L と mL) : après l'explication, des choses réelles.
+  q.exemples = q.type === 'nombre' || q.type === 'mesures' ? exemplesDe(q) : null;
+  parler(message, () => montrerExemples(q));
   // Même trouvé du premier coup, on montre pourquoi c'est juste.
   if ((q.type === 'nombre' || q.type === 'mesures') && q.aide < q.aideMax) {
     q.aide = q.aideMax;
@@ -416,6 +430,24 @@ function resoudre(q, message, trouve) {
   }
   majBoutonAide();
   $('btn-suivant').hidden = false;
+}
+
+// « たとえば、 2 m は バスケの せんしゅ くらい。 70 cm は テーブルの たかさ くらい。 » : une fois l'explication dite,
+// les deux choses s'affichent (à la place des barres ou des balances) et la voix les nomme.
+let minuteurExemples = 0;
+function montrerExemples(q) {
+  clearTimeout(minuteurExemples);
+  if (!q.exemples || q.exemplesVus) return;
+  minuteurExemples = setTimeout(() => {
+    if (q !== courante() || !q.resolu || ecranActuel !== 'question') return;
+    q.exemplesVus = true;
+    rendreQuestion();
+    const phrase = phraseExemples(q, segValeur);
+    // L'explication a été dite et lue : le texte laisse la place aux exemples (🔊 redit tout).
+    $('retour').innerHTML = htmlMots(phrase);
+    q.messageFinal = [...q.messageFinal, ' ', ...phrase];
+    parler(phrase);
+  }, 900);
 }
 
 // Après une erreur ou « わからない » : l'aide avance d'un cran (repères, balance, verres identiques,

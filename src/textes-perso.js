@@ -28,6 +28,10 @@ export const TEXTES_PERSO = [
   { cle: 'daijoubu', groupe: 'general', prefixe: true, defaut: 'だいじょうぶ！', fr: 'Bouton わからない (avant l’aide)', ja: '「わからない」を押したとき（ヒントの前）' },
   { cle: 'voirReponse', groupe: 'general', prefixe: true, defaut: 'こたえを 見《み》て みよう。', fr: 'わからない une 2e fois : on montre la réponse', ja: '2回目の「わからない」：答えを見せる前' },
   // Comparer deux nombres de même taille, chiffre par chiffre (cm, g, mL, かず)
+  { cle: 'keta.aligner', groupe: 'general', prefixe: true, defaut: 'みぎの はしを そろえて ならべるよ。', fr: 'Comparer chiffre par chiffre, nombres de tailles différentes : on aligne à droite', ja: '桁数がちがうとき：右をそろえる' },
+  { cle: 'keta.vides', groupe: 'general', prefixe: true, defaut: '上《うえ》は {あ}、 下《した》は {い}。', vars: { あ: 1, い: 'なにも ない' }, fr: 'Comparer chiffre par chiffre : la colonne avec une case vide', ja: '空いているところがある列' },
+  { cle: 'keta.rien', groupe: 'general', defaut: 'なにも ない', fr: 'Comparer chiffre par chiffre : une case vide (dans « 下は なにも ない »)', ja: '空いているところ' },
+  { cle: 'keta.zero', groupe: 'general', prefixe: true, defaut: 'なにも ない ところは 0と 同《おな》じ。', fr: 'Comparer chiffre par chiffre : la case vide vaut 0 (le 0 apparaît)', ja: '何もないところは0（0が出る）' },
   { cle: 'keta.debut', groupe: 'general', prefixe: true, defaut: '左《ひだり》の 数字《すうじ》から くらべよう。', fr: 'Comparer chiffre par chiffre : début de l’aide', ja: '左の数字から比べる：ヒントの始め' },
   { cle: 'keta.paire', groupe: 'general', prefixe: true, defaut: '{あ}と {い}。', vars: { あ: 4, い: 4 }, fr: 'Comparer chiffre par chiffre : les deux chiffres regardés (ils battent pendant qu’on les dit)', ja: '見ている2つの数字' },
   { cle: 'keta.egal', groupe: 'general', prefixe: true, defaut: '同《おな》じ だね。', fr: 'Comparer chiffre par chiffre : ils sont égaux (le ＝ apparaît)', ja: '同じだね（＝が出る）' },

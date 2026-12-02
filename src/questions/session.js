@@ -46,9 +46,11 @@ export function demarrer(niveau) {
 }
 
 // Deux nombres de même taille et de même unité : la 1re aide les compare chiffre par chiffre (chiffres.js).
+// m と cm, kg と g, L と mL : la 1re aide convertit dans la petite unité ; on compare ensuite chiffre par chiffre.
 function ajouterChiffres(q) {
-  if (q.type === 'nombre' && !q.mixte) preparerChiffres(q, q.valeurs[0].cm, q.valeurs[1].cm, q.demande === 'court');
-  else if (q.type === 'mesures' && !q.mixte) preparerChiffres(q, q.valeurs[0].x, q.valeurs[1].x, q.demande === 'moins');
+  const niveau = q.mixte ? 2 : 1;
+  if (q.type === 'nombre') preparerChiffres(q, q.valeurs[0].cm, q.valeurs[1].cm, q.demande === 'court', niveau);
+  else if (q.type === 'mesures') preparerChiffres(q, q.valeurs[0].val, q.valeurs[1].val, q.demande === 'moins', niveau);
   else if (q.theme === 'kazu' && q.type === 'comparer') preparerChiffres(q, q.valeurs[0], q.valeurs[1], q.demande === 'moins');
 }
 
@@ -179,7 +181,21 @@ export function rendreQuestion() {
       const hLignes = lignes.reduce((h, l) => h + l.el.getBoundingClientRect().height, 0);
       const dessous = etabli.clientHeight - hLignes - 40;
       const largeur = etabli.clientWidth - 24;
-      const texte = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
+      // Largeur réelle du texte (« 1 m ＝ 100 cm » est sur deux lignes : on prend les mots, pas les blocs).
+      const texte = (el) => {
+        const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let g = Infinity;
+        let d = -Infinity;
+        for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+          if (!n.textContent.trim()) continue;
+          const r = document.createRange();
+          r.selectNodeContents(n);
+          const b = r.getBoundingClientRect();
+          g = Math.min(g, b.left);
+          d = Math.max(d, b.right);
+        }
+        return d > g ? d - g : 0;
+      };
       const etiquettes = Math.max(...lignes.map((l) => texte(l.etiq))) + 28;
       // Pas assez de hauteur sous les nombres (petit téléphone) : le tableau va à droite, à la place des barres.
       const aDroite = dessous < 3.1 * 52 + 20 && largeur - etiquettes > 120;
@@ -465,7 +481,11 @@ function derouler(q, prefixe = []) {
     retour.innerHTML = htmlMots(g);
     haut = Math.max(haut, retour.offsetHeight);
   });
+  retour.innerHTML = '';
   retour.style.minHeight = `${haut}px`;
+  // L'établi vient de rapetisser : on redessine tout de suite à la bonne taille, et on laisse passer le
+  // redessin automatique (ResizeObserver) avant le 1er geste, pour qu'il ne coupe pas une animation.
+  rendreQuestion();
   const encore = () => numero === deroulement && q === courante() && ecranActuel === 'question'
     && etapeChiffres(q) && q.chiffres.choix === null;
   const morceau = (i) => {
@@ -491,7 +511,7 @@ function derouler(q, prefixe = []) {
     const secours = setTimeout(suite, Math.max(1800, lecture(dire).length * 230) + 1200);
     parler(dire, suite);
   };
-  morceau(0);
+  setTimeout(() => morceau(0), 220);
 }
 
 /* ----- Comparer chiffre par chiffre : on a touché un chiffre (ou わからない) -----

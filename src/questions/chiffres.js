@@ -1,7 +1,8 @@
 /* ======================================================================
    けたくらべ : comparer deux nombres qui ont autant de chiffres, en commençant par la gauche.
    C'est la 1re aide (après une erreur ou わからない) de « cm で くらべる », « g で くらべる »,
-   « mL で くらべる » et « どっちが 大きい？ » (かず), quand les deux nombres ont la même taille :
+   « mL で くらべる » et « どっちが 大きい？ » (かず) ; dans « m と cm », « kg と g », « L と mL », elle vient
+   juste après la conversion (les deux nombres dans la même unité) :
    - les deux nombres l'un sous l'autre, chiffre sous chiffre (couleurs des rangs : 100, 10, ばら) ;
    - on part toujours de la gauche, et la voix est collée à l'image (voir etapesChiffres) : flèche et bande
      sur le 1er chiffre, « 4と 4。 » (les chiffres battent), « 同じ だね。 » (＝ apparaît), « つぎの 数字を
@@ -10,6 +11,9 @@
    - ensuite : « 7の ほうが 大きい。 だから 73の ほうが 大きい かず。 », et la question revient ;
    - si l'on se trompe (ou わからない) : une ligne 0 → 9 montre que 7 vient après 3.
    Les chiffres à droite de la colonne qui décide restent pâles : ils ne comptent plus.
+   Nombres de tailles différentes (8 / 12, 90 / 120) : « みぎの はしを そろえて ならべるよ。 » (le plus court
+   glisse à droite, une case vide apparaît à sa gauche), « 左の 数字から くらべよう。 », « 上は 1、 下は なにも ない。 »,
+   « なにも ない ところは 0と 同じ。 » (un 0 apparaît dans la case vide), « 1と 0。 どっちが 大きい？ ».
    ====================================================================== */
 
 import { activable } from '../tactile.js';
@@ -25,23 +29,33 @@ export const brancherChoixChiffre = (fn) => { surChoix = fn; };
 let surReponse = () => {};
 export const brancherReponseChiffres = (fn) => { surReponse = fn; };
 
-// Deux entiers d'au moins 10, différents, avec autant de chiffres : l'aide s'ajoute en premier.
+// Deux entiers différents, l'un au moins avec 2 chiffres : l'aide s'ajoute au niveau d'aide « aide »
+// (1 : la 1re ; 2 : après la conversion m → cm, kg → g, L → mL). Les aides suivantes reculent d'un cran.
 // petit : la question demande le plus petit (みじかい, かるい, すくない, 小さい).
-export function preparerChiffres(q, a, b, petit) {
-  if (!Number.isInteger(a) || !Number.isInteger(b) || a === b || a < 10 || b < 10) return;
-  const sa = String(a);
-  const sb = String(b);
-  if (sa.length !== sb.length) return;
+export function preparerChiffres(q, a, b, petit, aide = 1) {
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a === b || a < 0 || b < 0 || Math.max(a, b) < 10) return;
+  const va = String(a);
+  const vb = String(b);
+  const n = Math.max(va.length, vb.length);
+  // Le plus court est complété à gauche par des 0 (pas encore montrés : d'abord une case vide).
+  const sa = va.padStart(n, '0');
+  const sb = vb.padStart(n, '0');
   let col = 0;
   while (sa[col] === sb[col]) col += 1;
+  const pad = [n - va.length, n - vb.length];
+  const memeTaille = !pad[0] && !pad[1];
   // vue : la colonne montrée (on part de 0 et on avance jusqu'à col, la 1re colonne différente).
   // pret : les chiffres se touchent (après « どっちが 大きい？ ») ; egalVu : la colonne dont le ＝ est apparu.
-  q.chiffres = { a: sa, b: sb, petit, col, vue: 0, choix: null, juste: null, montre: false, glisse: false, pret: false, egalVu: -1 };
+  // aligne : le plus court est déjà poussé à droite ; regarde : flèche et bande visibles ; zeroVu : le 0 est écrit.
+  q.chiffres = {
+    a: sa, b: sb, va, vb, pad, petit, col, aide, vue: 0, choix: null, juste: null, montre: false, glisse: false,
+    pret: false, egalVu: -1, aligne: memeTaille, regarde: memeTaille, zeroVu: memeTaille,
+  };
   q.aideMax += 1;
 }
 
-// L'aide chiffre par chiffre est toujours la 1re : elle est à l'écran quand q.aide vaut 1.
-export const etapeChiffres = (q) => Boolean(q.chiffres) && !q.preuve && !q.resolu && q.aide === 1;
+// L'aide chiffre par chiffre est à l'écran quand l'aide en est à son niveau.
+export const etapeChiffres = (q) => Boolean(q.chiffres) && !q.preuve && !q.resolu && q.aide === q.chiffres.aide;
 
 const mot = (petit) => (petit ? [CHIISA, 'さい'] : [OOKI, 'きい']);
 const chiffresDe = (c) => [Number(c.a[c.col]), Number(c.b[c.col])];
@@ -54,7 +68,13 @@ export function rangGagnant(c) {
 
 // La colonne montrée ; une fois le chiffre choisi, c'est celle qui décide.
 const vueDe = (c) => (c.choix !== null ? c.col : Math.min(c.vue ?? c.col, c.col));
+const videAvant0 = (c, r, k) => k < c.pad[r] && !c.zeroVu;
 const paire = (c, k) => tp('keta.paire', { あ: Number(c.a[k]), い: Number(c.b[k]) });
+// Avec une case vide : « 上は なにも ない、 下は 1。 » (« なにも ないと 1 » s'entendrait « s'il n'y a rien… »).
+const paireVide = (c, k) => tp('keta.vides', {
+  あ: k < c.pad[0] ? tp('keta.rien') : Number(c.a[k]),
+  い: k < c.pad[1] ? tp('keta.rien') : Number(c.b[k]),
+});
 
 // La question sur les deux chiffres qui décident : « 2と 7。 どっちが 大きい？ » (aussi pour la relance).
 export const questionChiffres = (q) => [...paire(q.chiffres, q.chiffres.col), ...tp('keta.question', { 大小: mot(q.chiffres.petit) })];
@@ -70,7 +90,18 @@ export const questionChiffres = (q) => [...paire(q.chiffres, q.chiffres.col), ..
    nouveau : le texte affiché repart à zéro (une colonne à la fois à l'écran). */
 export function etapesChiffres(q) {
   const c = q.chiffres;
-  const etapes = [{ dire: tp('keta.debut'), faire: null, nouveau: true }];
+  const etapes = [];
+  if (!c.aligne) {
+    // Tailles différentes : on aligne à droite, on regarde à gauche, la case vide vaut 0.
+    etapes.push({ dire: tp('keta.aligner'), faire: 'aligner', nouveau: true });
+    etapes.push({ dire: tp('keta.debut'), faire: 'regarder', nouveau: true });
+    etapes.push({ dire: paireVide(c, c.col), faire: 'battre', vue: c.col });
+    etapes.push({ dire: tp('keta.zero'), faire: 'zero', vue: c.col });
+    etapes.push({ dire: paire(c, c.col), faire: 'battre', vue: c.col });
+    etapes.push({ dire: tp('keta.question', { 大小: mot(c.petit) }), faire: 'pret', vue: c.col });
+    return etapes;
+  }
+  etapes.push({ dire: tp('keta.debut'), faire: null, nouveau: true });
   for (let k = 0; k < c.col; k++) {
     etapes.push({ dire: paire(c, k), faire: 'battre', vue: k });
     etapes.push({ dire: tp('keta.egal'), faire: 'egal', vue: k });
@@ -84,6 +115,24 @@ export function etapesChiffres(q) {
 // Faire le geste d'une étape. Renvoie true s'il faut redessiner le tableau (glisser, chiffres touchables).
 export function faireEtape(q, e) {
   const c = q.chiffres;
+  const tableau = document.querySelector('.keta');
+  if (e.faire === 'aligner') {
+    c.aligne = true;
+    tableau?.querySelectorAll('.keta-chiffre.decale').forEach((x) => x.classList.remove('decale'));
+    tableau?.querySelectorAll('.keta-chiffre.vide.cache').forEach((x) => { x.classList.remove('cache'); x.classList.add('arrive'); });
+  }
+  if (e.faire === 'regarder') {
+    c.regarde = true;
+    tableau?.querySelectorAll('.keta-fleche.cache, .keta-bande.cache').forEach((x) => { x.classList.remove('cache'); x.classList.add('arrive'); });
+  }
+  if (e.faire === 'zero') {
+    c.zeroVu = true;
+    tableau?.querySelectorAll('.keta-chiffre.vide').forEach((x) => {
+      x.textContent = '0';
+      x.classList.remove('vide', 'arrive');
+      x.classList.add('zero');
+    });
+  }
   if (e.faire === 'glisser') {
     c.vue = e.vue;
     c.glisse = true;
@@ -111,8 +160,7 @@ export function faireEtape(q, e) {
 export function messageChoixChiffre(q) {
   const c = q.chiffres;
   const g = rangGagnant(c);
-  const nombre = [c.a, c.b][g];
-  const donc = tp('keta.donc', { 数: nombre[c.col], 大小: mot(c.petit), かず: nombre });
+  const donc = tp('keta.donc', { 数: Number([c.a, c.b][g][c.col]), 大小: mot(c.petit), かず: [c.va, c.vb][g] });
   if (c.juste) return [...tp('keta.juste'), ...donc];
   const [x, y] = chiffresDe(c);
   return [...tp('keta.ordre', { 小: Math.min(x, y), 大: Math.max(x, y) }), ...donc];
@@ -159,10 +207,11 @@ export function elementChiffres(q, { unite = '', W = 320, H = 260, etroit = fals
 
   // La bande jaune derrière la colonne regardée (du nombre du haut au nombre du bas).
   const bande = document.createElement('span');
-  bande.className = `keta-bande${glisse ? ' glisse' : ''}`;
+  const cachee = c.regarde ? '' : ' cache';
+  bande.className = `keta-bande${glisse ? ' glisse' : ''}${cachee}`;
   poser(bande, '2 / 5', vue + 1);
   // La flèche au-dessus.
-  cellule(`keta-fleche${glisse ? ' glisse' : ''}`, '▼', 1, vue + 1);
+  cellule(`keta-fleche${glisse ? ' glisse' : ''}${cachee}`, '▼', 1, vue + 1);
 
   [0, 1].forEach((r) => {
     const nombre = r === 0 ? c.a : c.b;
@@ -171,21 +220,30 @@ export function elementChiffres(q, { unite = '', W = 320, H = 260, etroit = fals
       const place = `place-${PLACES[n - 1 - k] || 'm'}`;
       // egal : déjà comparé, pareil ; colonne : regardé maintenant ; attente : pas encore regardé ;
       // pale : à droite de la colonne qui décide, ne compte plus.
-      const etat = k < vue ? 'egal' : k === vue ? 'colonne' : vue < c.col ? 'attente' : 'pale';
+      // Avant de regarder (tailles différentes, pendant qu'on aligne) : tous les chiffres normaux.
+      const etat = !c.regarde ? 'avant' : k < vue ? 'egal' : k === vue ? 'colonne' : vue < c.col ? 'attente' : 'pale';
       const classes = ['keta-chiffre', place, etat, `rang-${r}`];
       if (r === g && k === c.col) classes.push('gagne');
+      // Le plus court, à gauche de ses chiffres : une case vide (cachée tant qu'il n'est pas poussé à droite),
+      // puis un 0 quand la voix le dit ; ses chiffres sont d'abord décalés à gauche, puis glissent.
+      const vide = videAvant0(c, r, k);
+      if (k < c.pad[r]) classes.push(vide ? 'vide' : 'zero');
+      if (vide && !c.aligne) classes.push('cache');
+      if (k >= c.pad[r] && c.pad[r] && !c.aligne) classes.push('decale');
+      const texte = vide ? '' : nombre[k];
       if (k === c.col && vue === c.col && c.pret && !choisi) {
         const bouton = document.createElement('button');
         bouton.type = 'button';
         bouton.className = [...classes, 'actif'].join(' ');
-        bouton.textContent = nombre[k];
-        bouton.setAttribute('aria-label', `${nombre[k]}`);
+        bouton.textContent = texte;
+        bouton.setAttribute('aria-label', texte);
         activable(bouton, () => surChoix(r));
         bouton.dataset.colonne = String(k);
         poser(bouton, rangee, k + 1);
       } else {
-        const s = cellule(classes.join(' '), nombre[k], rangee, k + 1);
+        const s = cellule(classes.join(' '), texte, rangee, k + 1);
         s.dataset.colonne = String(k);
+        if (classes.includes('decale')) s.style.setProperty('--decal', String(c.pad[r]));
         if (k === c.col && r === c.choix && !c.montre) s.classList.add(c.juste ? 'bien' : 'rate');
       }
     }
@@ -208,7 +266,7 @@ export function elementChiffres(q, { unite = '', W = 320, H = 260, etroit = fals
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `keta-rangee rang-${r}`;
-      b.setAttribute('aria-label', `${r === 0 ? c.a : c.b}${unite}`);
+      b.setAttribute('aria-label', `${r === 0 ? c.va : c.vb}${unite}`);
       activable(b, () => surReponse(r));
       poser(b, r === 0 ? 2 : 4, '1 / -1');
     });

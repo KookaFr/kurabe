@@ -1015,7 +1015,8 @@ function rendreMesuresQ(q, scene, W, H) {
   });
   scene.append(rangee);
   if (etapeChiffres(q)) {
-    scene.append(tableauChiffres(q, scene, rangee, W, H, q.valeurs[0].affichage.replace(/^[\d.,]+\s*/, '')));
+    // L'unité de comparaison : g ou mL (après la conversion de kg ou L).
+    scene.append(tableauChiffres(q, scene, rangee, W, H, UNITES[uniteDe(q.theme)].d));
   }
   cadrans.forEach(([svg, val]) => tournerAiguille(svg, val, q.max));
   if (q.preuve && q.theme === 'kasa' && jauges) preuveVerres({ cap: q.max * 1.1 }, scene, q.valeurs);

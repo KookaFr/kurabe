@@ -9,7 +9,8 @@ import { tp } from '../textes-perso.js';
 import { $, echapper } from '../outils.js';
 import { aideKazu, exempleDe } from './kazu.js';
 import {
-  brancherChoixChiffre, brancherReponseChiffres, elementChiffres, etapeChiffres, messageChiffres, messageChoixChiffre, preparerChiffres, rangGagnant,
+  avancerColonne, brancherChoixChiffre, brancherReponseChiffres, elementChiffres, enRoute, etapeChiffres, messageChiffres, messageChoixChiffre,
+  montrerEgal, partiesChiffres, preparerChiffres, questionChiffres, rangGagnant,
 } from './chiffres.js';
 import {
   afficherPreuve, afficherReperes, afficherReperesLibre, aligner, consigneDe, creerLigne, dimensionner,
@@ -391,7 +392,8 @@ function donnerAide(q, debut, erreur) {
   message = [...debut, ...sansOshii(message, debut.length > 0)];
   $('retour').innerHTML = htmlMots(message);
   $('retour').classList.remove('ok');
-  parlerPuisRelancer(message, q);
+  // Chiffre par chiffre, premières colonnes égales : la voix dit « 4と 4。 同じ だね。 », puis on avance.
+  if (enRoute(q)) parlerPuisAvancer(message, q); else parlerPuisRelancer(message, q);
   rendreApresReponse(erreur);
   if (q.type === 'libre') {
     if (q.aligne) afficherReperesLibre(); else aligner();
@@ -422,12 +424,45 @@ function parlerPuisRelancer(message, q) {
     clearTimeout(minuteurRelance);
     minuteurRelance = setTimeout(() => {
       if (paroles !== numero || q !== courante() || q.resolu || ecranActuel !== 'question') return;
-      const relance = ['では、 ', ...consigneDe(q)];
+      // Le chiffre n'est pas encore choisi : on redemande les deux chiffres, pas la question elle-même.
+      const relance = ['では、 ', ...(etapeChiffres(q) && q.chiffres.choix === null ? questionChiffres(q) : consigneDe(q))];
       $('retour').insertAdjacentHTML('beforeend', ` ${htmlMots(relance)}`);
       parler(relance);
     }, 2500);
   });
   numero = paroles;
+}
+
+/* ----- Comparer chiffre par chiffre : une colonne après l'autre, de gauche à droite -----
+   Quand la voix a fini (« 4と 4。 同じ だね。 », le ＝ apparaît), on attend un peu, puis la flèche et la bande
+   glissent vers la colonne suivante. Sans voix, ou si la voix ne signale pas sa fin, un minuteur prend le relais. */
+function parlerPuisAvancer(message, q) {
+  clearTimeout(minuteurRelance);
+  const vue = q.chiffres.vue;
+  const encore = () => q === courante() && ecranActuel === 'question' && q.chiffres.vue === vue && enRoute(q);
+  // Une étape qui ne finit pas (voix muette, fin non signalée) : un minuteur prend le relais.
+  const secours = (m, fn) => {
+    let fait = false;
+    const t = setTimeout(() => { fait = true; fn(); }, Math.max(2500, lecture(m).length * 230) + 1500);
+    return () => { if (!fait) { fait = true; clearTimeout(t); fn(); } };
+  };
+  // Le début de l'étape peut porter le préfixe « だいじょうぶ！ » / « もう いっかい！ » : on le garde dans la 1re partie.
+  const [, egal] = partiesChiffres(q);
+  const avant = message.slice(0, message.length - egal.length);
+  const avancer = () => setTimeout(() => {
+    if (!encore() || !avancerColonne(q)) return;
+    rendreQuestion();
+    const m = messageChiffres(q);
+    $('retour').innerHTML = htmlMots(m);
+    $('retour').classList.remove('ok');
+    if (enRoute(q)) parlerPuisAvancer(m, q); else parlerPuisRelancer(m, q);
+  }, 900);
+  const direEgal = () => {
+    if (!encore()) return;
+    montrerEgal(q);
+    parler(egal, secours(egal, avancer));
+  };
+  parler(avant, secours(avant, direEgal));
 }
 
 /* ----- Comparer chiffre par chiffre : on a touché un chiffre (ou わからない) -----

@@ -29,7 +29,9 @@ export const TEXTES_PERSO = [
   { cle: 'voirReponse', groupe: 'general', prefixe: true, defaut: 'こたえを 見《み》て みよう。', fr: 'わからない une 2e fois : on montre la réponse', ja: '2回目の「わからない」：答えを見せる前' },
   // Comparer deux nombres de même taille, chiffre par chiffre (cm, g, mL, かず)
   { cle: 'keta.debut', groupe: 'general', prefixe: true, defaut: '左《ひだり》の 数字《すうじ》から くらべよう。', fr: 'Comparer chiffre par chiffre : début de l’aide', ja: '左の数字から比べる：ヒントの始め' },
-  { cle: 'keta.onaji', groupe: 'general', prefixe: true, defaut: 'ここまでは 同《おな》じ。 つぎの 数字《すうじ》を 見《み》よう。', fr: 'Comparer chiffre par chiffre : les premiers chiffres sont égaux', ja: '左の数字が同じとき' },
+  { cle: 'keta.paire', groupe: 'general', prefixe: true, defaut: '{あ}と {い}。', vars: { あ: 4, い: 4 }, fr: 'Comparer chiffre par chiffre : les deux chiffres regardés (quand ils sont égaux)', ja: '見ている2つの数字（同じとき）' },
+  { cle: 'keta.egal', groupe: 'general', prefixe: true, defaut: '同《おな》じ だね。', fr: 'Comparer chiffre par chiffre : ils sont égaux (le ＝ apparaît)', ja: '同じだね（＝が出る）' },
+  { cle: 'keta.suivant', groupe: 'general', prefixe: true, defaut: '同《おな》じ だから、 つぎの 数字《すうじ》を くらべよう。', fr: 'Comparer chiffre par chiffre : on passe au chiffre suivant (la flèche glisse)', ja: '次の数字へ（矢印が動く）' },
   { cle: 'keta.question', groupe: 'general', defaut: '{あ}と {い}、 どっちが {大小}？', vars: { あ: 3, い: 7, 大小: '大《おお》きい' }, fr: 'Comparer chiffre par chiffre : la question sur deux chiffres', ja: '2つの数字のどちらが大きいか（小さいか）' },
   { cle: 'keta.juste', groupe: 'general', prefixe: true, defaut: 'そう！', fr: 'Comparer chiffre par chiffre : bon chiffre touché', ja: '正しい数字を選んだとき' },
   { cle: 'keta.ordre', groupe: 'general', prefixe: true, defaut: 'おしい！ かぞえると、 {小}の あとに {大}が くるね。 あとに くる ほうが 大《おお》きい。', vars: { 小: 3, 大: 7 }, fr: 'Comparer chiffre par chiffre : mauvais chiffre touché', ja: '違う数字を選んだとき' },

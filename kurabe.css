@@ -2784,3 +2784,37 @@ button.okane-piece:focus-visible { outline: 3px solid var(--action); outline-off
   .okane-piece.suggeree svg, .okane-piece.comptee .okane-cumul, .okane-nb, .okane-total, .okane-barres, .okane-barre-fond i { animation: none; }
 }
 html[data-motion="reduce"] :is(.okane-piece.suggeree svg, .okane-piece.comptee .okane-cumul, .okane-nb, .okane-total, .okane-barres, .okane-barre-fond i) { animation: none; }
+
+/* ---------- Espace parents : suivi de l'élève ---------- */
+/* Une seule teinte, du plus foncé (du premier coup) au plus clair (réponse montrée) ; validée pour le daltonisme,
+   et les nombres sont toujours écrits à côté. En sombre : le plus clair est le plus fort. */
+:root { --suivi1: #0f4a96; --suivi2: #338ced; --suivi3: #84b9f3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --suivi1: #9dc8f7; --suivi2: #338ced; --suivi3: #1757ac; } }
+:root[data-theme="dark"] { --suivi1: #9dc8f7; --suivi2: #338ced; --suivi3: #1757ac; }
+.bloc-suivi h4 { margin: 10px 0 2px; font-size: 1rem; }
+.suivi-resume p { margin: 2px 0; }
+.suivi-liste ul, .suivi-lecons, .suivi-dernieres { margin: 2px 0; padding-left: 1.2em; }
+.suivi-liste li, .suivi-lecons li, .suivi-dernieres li { margin: 2px 0; }
+.suivi-liste.travailler h4 { color: var(--encre); }
+.suivi-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: .9rem; color: var(--encre-douce); }
+.suivi-cle { display: inline-flex; align-items: center; gap: 6px; }
+.suivi-cle i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+.suivi-ligne { display: grid; grid-template-columns: minmax(8em, 1.2fr) minmax(90px, 1fr); grid-template-areas: "nom barre" "chiffres chiffres"; gap: 2px 10px; align-items: center; margin: 4px 0 8px; }
+.suivi-nom { grid-area: nom; font-size: .95rem; }
+.suivi-barre { grid-area: barre; display: flex; gap: 2px; height: 14px; }
+.suivi-barre i { min-width: 4px; height: 100%; border-radius: 4px; }
+.suivi-chiffres { grid-area: chiffres; font-size: .85rem; color: var(--encre-douce); font-variant-numeric: tabular-nums; }
+:is(.suivi-cle, .suivi-barre) i.s1 { background: var(--suivi1); }
+:is(.suivi-cle, .suivi-barre) i.s2 { background: var(--suivi2); }
+:is(.suivi-cle, .suivi-barre) i.s3 { background: var(--suivi3); }
+.suivi-apercu { margin-top: 10px; }
+.suivi-apercu summary { cursor: pointer; font-weight: 700; }
+.suivi-apercu pre {
+  max-height: 260px; overflow: auto; margin: 6px 0 0; padding: 10px 12px; border: 1px solid var(--bord); border-radius: 10px;
+  background: var(--papier); color: var(--encre); font: inherit; font-size: .88rem; line-height: 1.5; white-space: pre-wrap;
+  user-select: text; -webkit-user-select: text;
+}
+.suivi-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.suivi-statut { margin: 4px 0 0; min-height: 1.3em; color: var(--encre-douce); font-size: .9rem; }
+.suivi-zero { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--grille); }
+.suivi-coches { flex: 1 1 100%; font-size: .9rem; color: var(--encre-douce); }

@@ -28,6 +28,8 @@ const DEFAUT = {
   lireUnites: true,       // la lecture des unités au-dessus des symboles (グラム sur g)
   toucherLire: true,      // toucher une phrase la fait lire ; bouton 👆 : lire les boutons au lieu de les activer
   volumeMax: 500,         // べんきょう かさ : verre doseur de 200, 500 ou 1000 mL
+  suiviJours: 7,          // suivi de l'élève (espace parents) : les 7 ou 30 derniers jours, ou tout (0)
+  suiviLangue: 'ja',      // langue du compte rendu à partager (l'enseignant : japonais)
   version: 12,
   langue: (navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'fr',
 };

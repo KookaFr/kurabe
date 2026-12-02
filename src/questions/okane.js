@@ -22,6 +22,7 @@ import { activable } from '../tactile.js';
 import {
   CHIISA, html, nombreUnite, OOKI, segU, SUJI, V, yomiNombre,
 } from '../texte.js';
+import { noterFaute } from '../suivi.js';
 import { parler } from '../voix.js';
 import { etapeChiffres, tableauChiffres } from './chiffres.js';
 import { cible } from './mv.js';
@@ -427,6 +428,7 @@ function toucherPiece(q, id) {
   }
   if (t > q.prix) {
     q.indices = true;
+    noterFaute(q);
     conseiller(q, tp('okane.trop', { 円: yen(t), 値: yen(q.prix) }));
     return;
   }

@@ -6,6 +6,9 @@ import { objetDessine } from '../dessins.js';
 import { ecranActuel, focaliser, montrer, terminer } from '../ecrans.js';
 import { boutonMemori, dejaVue, ouvrirExplication } from '../explications.js';
 import { tp } from '../textes-perso.js';
+import {
+  debutQuestion, debutSerie, noterAide, noterFaute, noterResolue, noterSansSavoir,
+} from '../suivi.js';
 import { $, echapper } from '../outils.js';
 import { aideKazu, exempleDe } from './kazu.js';
 import { conversionMontree, elementConversion, etapeConversion, etapesConversion, faireConversion } from './conversion.js';
@@ -45,6 +48,7 @@ export function demarrer(niveau) {
     index: 0,
   };
   session.questions.forEach(ajouterChiffres);
+  debutSerie(niveau);
   montrer('question');
   afficherQuestion();
   // La première fois, 「はかりを よもう」 commence par l'explication 「目もりって なに？」.
@@ -79,6 +83,7 @@ function afficherQuestion() {
   }
   $('confirmation-quitter').hidden = true;
   $('rappel').hidden = true;
+  debutQuestion(q);
   rendreQuestion();
   parlerConsigne();
   focaliser($('consigne'));
@@ -367,6 +372,7 @@ export function repondre(reponse) {
   }
 
   sons.oups();
+  noterFaute(q, piegeDe(q, reponse));
   // Deviner faux dans 見た目と ちがう est le but du jeu : pas de « もう いっかい » à la première réponse.
   const devine = q.type === 'devine' && q.etape === 'devine';
   const debut = devine ? [] : presque(q, reponse) ? tp('presque') : tp('encore');
@@ -384,6 +390,13 @@ export function repondre(reponse) {
   }
   q.essais.add(reponse);
   donnerAide(q, debut, reponse);
+}
+
+// Les pièges qu'on reconnaît (pour le suivi des parents et de l'enseignant).
+function piegeDe(q, reponse) {
+  if (q.type === 'regle' && q.debut && reponse === q.debut + q.L) return 'bout';
+  if (q.type === 'ikura' && reponse === q.pieces.length) return 'pieces';
+  return '';
 }
 
 // Combien de réponses la question propose (2 : deux objets, deux nombres, ながい / みじかい…).
@@ -425,6 +438,7 @@ function presque(q, reponse) {
 // Question résolue (trouvée, ou montrée après « わからない ») : explication, règle, preuve, つぎへ.
 function resoudre(q, message, trouve) {
   libererRetour();
+  noterResolue(q, trouve);
   q.resolu = true;
   q.preuve = true;
   q.montree = !trouve;
@@ -460,6 +474,7 @@ function resoudre(q, message, trouve) {
 // conversion puis barres…), le conseil s'affiche et se dit, puis la question est reposée.
 function donnerAide(q, debut, erreur) {
   q.indices = true;
+  noterAide(q);
   if (erreur !== undefined) q.erreur = erreur;
   let message = q.type === 'tehon' ? PHRASES.oshiiTehon : PHRASES.oshii;
   if (q.type === 'libre') message = PHRASES.oshiiSoroe;
@@ -665,6 +680,7 @@ export function nePasSavoir() {
   const q = courante();
   if (q.resolu) return;
   q.sansSavoir = (q.sansSavoir || 0) + 1;
+  noterSansSavoir(q);
   if (etapeChiffres(q) && q.chiffres.choix === null) {
     montrerChiffre(q, rangGagnant(q.chiffres), true);
     return;

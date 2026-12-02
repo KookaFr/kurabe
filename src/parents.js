@@ -9,6 +9,9 @@ import { $, echapper } from './outils.js';
 import { definirPhotos, photos, urlPhoto, urlsPhotos } from './photos.js';
 import { plateforme } from './plateforme.js';
 import { effacerProgres, nombreFaites } from './progres.js';
+import {
+  bilan, compteRendu, dateCourte, effacerSuivi, libellePiege, nombreSeries, nomActivite, nomTheme, textesSuivi, themeDeN,
+} from './suivi.js';
 import { A_COMPTER } from './questions/kazu.js';
 import { ecrireReglages, reglages } from './reglages.js';
 import { compteursActifs, htmlMots, lecture, PHRASES, TOUS_COMPTEURS } from './texte.js';
@@ -63,6 +66,32 @@ const TEXTES = {
     progres: 'Activités terminées par l’élève (cochées sur l’accueil) : {n}',
     progresEffacer: 'Remettre la progression à zéro',
     progresConfirmer: 'Enlever toutes les coches de l’accueil ?',
+    suiviAide: 'Pour chaque question : trouvée du premier coup, trouvée après une erreur ou une aide, ou réponse montrée (わからない). Tout reste sur cet appareil ; le compte rendu part seulement si vous le partagez (LINE, e-mail…), par exemple avec l’enseignant.',
+    suiviSous: '{q} questions · {p} % du premier coup',
+    suiviVide: 'Pas encore de questions enregistrées',
+    suiviPeriode: 'Période',
+    jours7: '7 derniers jours',
+    jours30: '30 derniers jours',
+    tout: 'Tout',
+    legende1: 'du premier coup',
+    legende2: 'après une erreur ou une aide',
+    legende3: 'réponse montrée',
+    suiviLecons: 'Leçons finies',
+    dernieres: 'Dernières séries',
+    interrompue: 'interrompue',
+    leconFinie: 'leçon finie',
+    surPremier: '{p} sur {q} du premier coup',
+    voirCompteRendu: 'Voir le compte rendu',
+    suiviLangue: 'Langue du compte rendu',
+    partager: 'Partager le compte rendu',
+    copier: 'Copier',
+    copie: 'Copié. Vous pouvez le coller dans LINE ou un e-mail.',
+    partage: 'Partagé.',
+    copieImpossible: 'Copie impossible : sélectionnez le texte du compte rendu ci-dessus.',
+    effacerSuivi: 'Effacer le suivi',
+    confirmerSuivi: 'Effacer tout le suivi de l’élève ? (Les réglages ne changent pas.)',
+    tendHausse: 'en progrès',
+    tendBaisse: 'en baisse',
     retablir: 'Rétablir',
     ecouterTexte: 'Écouter',
     original: 'Texte d’origine :',
@@ -199,6 +228,32 @@ const TEXTES = {
     progres: 'おわった問題（ホームに ✓ が つきます）：{n}',
     progresEffacer: '✓ を すべて 消す',
     progresConfirmer: 'ホームの ✓ を すべて 消しますか？',
+    suiviAide: '問題ごとに「1回目で正解」「まちがいやヒントのあとで正解」「答えを見た（わからない）」を記録します。記録はこの端末の中だけにあります。おしらせは、LINE やメールで共有したときだけ送られます（先生に送るなど）。',
+    suiviSous: '{q}問・1回目で正解 {p}%',
+    suiviVide: 'まだ 記録が ありません',
+    suiviPeriode: '期間',
+    jours7: '7日間',
+    jours30: '30日間',
+    tout: 'すべて',
+    legende1: '1回目で正解',
+    legende2: 'まちがいやヒントのあとで正解',
+    legende3: '答えを見た',
+    suiviLecons: 'おわった べんきょう',
+    dernieres: 'さいきんの 練習',
+    interrompue: 'とちゅうで やめた',
+    leconFinie: 'べんきょう おわり',
+    surPremier: '{q}問中 {p}問 1回目で正解',
+    voirCompteRendu: 'おしらせを 見る',
+    suiviLangue: 'おしらせの ことば',
+    partager: 'おしらせを 共有する',
+    copier: 'コピー',
+    copie: 'コピーしました。LINE や メールに はりつけられます。',
+    partage: '共有しました。',
+    copieImpossible: 'コピーできません。上の おしらせの 文を 選んで コピーしてください。',
+    effacerSuivi: '記録を 消す',
+    confirmerSuivi: '子どもの 記録を すべて 消しますか？（設定は 変わりません）',
+    tendHausse: 'のびて いる',
+    tendBaisse: '下がって いる',
     retablir: '元にもどす',
     ecouterTexte: '聞く',
     original: '元の文：',
@@ -604,6 +659,165 @@ function champTexte(d, majResume) {
   return div;
 }
 
+/* ----- Suivi de l'élève : bilan, barres par activité, compte rendu à partager ----- */
+
+function blocSuivi() {
+  const L = reglages.langue === 'ja' ? 'ja' : 'fr';
+  const T = textesSuivi(L);
+  const jours = Number(reglages.suiviJours) || 0;
+  const b = bilan(jours);
+  const tot = b.total;
+  const pct = tot.questions ? Math.round((100 * tot.premier) / tot.questions) : 0;
+  const sous = tot.questions ? t('suiviSous').replace('{q}', tot.questions).replace('{p}', pct) : t('suiviVide');
+  const bS = bloc(t('progresTitre'), t('suiviAide'), 'progres', sous);
+  bS.racine.classList.add('bloc-suivi');
+  bS.append(groupeChoix('suiviJours', t('suiviPeriode'), [[7, t('jours7')], [30, t('jours30')], [0, t('tout')]], { apres: rendreParents }));
+  const el = (balise, classe, texte) => {
+    const x = document.createElement(balise);
+    if (classe) x.className = classe;
+    if (texte !== undefined) x.textContent = texte;
+    return x;
+  };
+  const nomComplet = (a) => `${nomTheme(themeDeN(a.n), L)} · ${nomActivite(a.n, L)}`;
+  const pieges = (a) => Object.entries(a.pieges).map(([cle, n]) => T.piege(libellePiege(cle, L), n)).join('');
+
+  if (!tot.series) {
+    bS.append(el('p', 'suivi-vide', T.rien));
+  } else {
+    const resume = el('div', 'suivi-resume');
+    resume.append(el('p', '', T.jours(tot.jours.size, Math.max(1, Math.round(tot.secondes / 60)))));
+    if (tot.questions) resume.append(el('p', '', T.questions(tot.questions, pct, tot.apres, tot.montre)));
+    if (tot.lecons) resume.append(el('p', '', T.lecons(tot.lecons)));
+    bS.append(resume);
+    // Bien réussi / à retravailler (avec les pièges reconnus).
+    [[T.bien, b.bien, 'bien'], [T.travailler, b.travailler, 'travailler']].forEach(([titre, liste, classe]) => {
+      if (!liste.length) return;
+      const zone = el('div', `suivi-liste ${classe}`);
+      zone.append(el('h4', '', titre));
+      const ul = el('ul');
+      liste.slice(0, 5).forEach((a) => ul.append(el('li', '', `${nomComplet(a)} : ${t('surPremier').replace('{p}', a.premier).replace('{q}', a.questions)}${pieges(a)}`)));
+      zone.append(ul);
+      bS.append(zone);
+    });
+    // Par activité : une barre (du premier coup / après une aide / montrée), les nombres écrits à côté.
+    const questions = b.activites.filter((a) => !a.etude && a.questions);
+    if (questions.length) {
+      const legende = el('div', 'suivi-legende');
+      [['s1', 'legende1'], ['s2', 'legende2'], ['s3', 'legende3']].forEach(([c, cle]) => {
+        const item = el('span', 'suivi-cle');
+        item.append(el('i', c), document.createTextNode(t(cle)));
+        legende.append(item);
+      });
+      bS.append(legende);
+      THEMES.forEach((th) => {
+        const liste = questions.filter((a) => themeDeN(a.n) === th.cle)
+          .sort((x, y) => ACTIVITES.findIndex((a) => a.n === x.n) - ACTIVITES.findIndex((a) => a.n === y.n));
+        if (!liste.length) return;
+        bS.append(el('h4', 'suivi-theme', nomTheme(th.cle, L)));
+        liste.forEach((a) => {
+          const ligne = el('div', 'suivi-ligne');
+          const nom = el('span', 'suivi-nom', nomActivite(a.n, L));
+          const barre = el('span', 'suivi-barre');
+          barre.setAttribute('role', 'img');
+          const resumeBarre = `${a.premier} ${t('legende1')}, ${a.apres} ${t('legende2')}, ${a.montre} ${t('legende3')}`;
+          barre.setAttribute('aria-label', resumeBarre);
+          barre.title = resumeBarre;
+          [['s1', a.premier], ['s2', a.apres], ['s3', a.montre]].forEach(([c, n]) => {
+            if (!n) return;
+            const seg = el('i', c);
+            seg.style.flexGrow = String(n);
+            barre.append(seg);
+          });
+          const tendance = a.tendance === 'hausse' ? ` ↗ ${t('tendHausse')}` : a.tendance === 'baisse' ? ` ↘ ${t('tendBaisse')}` : '';
+          const chiffres = el('span', 'suivi-chiffres', `${a.premier} / ${a.apres} / ${a.montre} · ${a.pct} %${tendance}${pieges(a)}`);
+          ligne.append(nom, barre, chiffres);
+          bS.append(ligne);
+        });
+      });
+    }
+    const lecons = b.activites.filter((a) => a.etude && a.finies);
+    if (lecons.length) {
+      bS.append(el('h4', 'suivi-theme', t('suiviLecons')));
+      const ul = el('ul', 'suivi-lecons');
+      lecons.forEach((a) => ul.append(el('li', '', `${nomTheme(themeDeN(a.n), L)} · ${nomActivite(a.n, L)} × ${a.finies}`)));
+      bS.append(ul);
+    }
+    // Les dernières séries, la plus récente d'abord.
+    if (b.dernieres.length) {
+      bS.append(el('h4', 'suivi-theme', t('dernieres')));
+      const ul = el('ul', 'suivi-dernieres');
+      b.dernieres.forEach((s) => {
+        const heure = new Date(s.debut).toLocaleTimeString(L === 'fr' ? 'fr-FR' : 'ja-JP', { hour: '2-digit', minute: '2-digit' });
+        const premier = s.q.filter((x) => x.ok === 'premier').length;
+        const etat = s.g === 'e' ? t('leconFinie') : `${premier}/${s.q.length} ${t('legende1')}${s.fin ? '' : ` (${t('interrompue')})`}`;
+        ul.append(el('li', '', `${dateCourte(s.debut, L)} ${heure} — ${nomActivite(s.n, L)} : ${etat}`));
+      });
+      bS.append(ul);
+    }
+  }
+
+  // Le compte rendu à partager (japonais pour l'enseignant, ou français), qu'on peut lire avant.
+  const langue = reglages.suiviLangue === 'fr' ? 'fr' : 'ja';
+  bS.append(groupeChoix('suiviLangue', t('suiviLangue'), [['ja', '日本語'], ['fr', 'Français']], { apres: rendreParents }));
+  const texte = compteRendu(jours, langue);
+  const apercu = el('details', 'suivi-apercu');
+  apercu.append(el('summary', '', t('voirCompteRendu')), el('pre', '', texte));
+  bS.append(apercu);
+  const statut = el('p', 'suivi-statut');
+  statut.setAttribute('role', 'status');
+  const copier = async () => {
+    try {
+      await navigator.clipboard.writeText(texte);
+      statut.textContent = t('copie');
+    } catch {
+      statut.textContent = t('copieImpossible');
+      apercu.open = true;
+    }
+  };
+  const actions = el('div', 'suivi-actions');
+  const bPartager = el('button', 'btn btn-principal btn-petit', t('partager'));
+  bPartager.type = 'button';
+  bPartager.addEventListener('click', async () => {
+    try {
+      if (navigator.share && !window.KURABE_ARTIFACT) {
+        await navigator.share({ title: 'くらべよう', text: texte });
+        statut.textContent = t('partage');
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+    copier();
+  });
+  const bCopier = el('button', 'btn btn-petit', t('copier'));
+  bCopier.type = 'button';
+  bCopier.addEventListener('click', copier);
+  actions.append(bPartager, bCopier);
+  bS.append(actions, statut);
+
+  // Remises à zéro : le suivi, et les coches de l'accueil.
+  const zero = el('div', 'suivi-actions suivi-zero');
+  const bEffacer = el('button', 'btn btn-petit', t('effacerSuivi'));
+  bEffacer.type = 'button';
+  bEffacer.disabled = nombreSeries() === 0;
+  bEffacer.addEventListener('click', () => {
+    if (!window.confirm(t('confirmerSuivi'))) return;
+    effacerSuivi();
+    rendreParents();
+  });
+  const bCoches = el('button', 'btn btn-petit', t('progresEffacer'));
+  bCoches.type = 'button';
+  bCoches.disabled = nombreFaites() === 0;
+  bCoches.addEventListener('click', () => {
+    if (!window.confirm(t('progresConfirmer'))) return;
+    effacerProgres();
+    rendreParents();
+  });
+  zero.append(el('span', 'suivi-coches', t('progres').replace('{n}', nombreFaites())), bEffacer, bCoches);
+  bS.append(zero);
+  return bS;
+}
+
 export function rendreParents() {
   $('ecran-parents').lang = reglages.langue;
   $('parents-titre').textContent = t('titre');
@@ -628,24 +842,7 @@ export function rendreParents() {
     groupeChoix('court', t('court'), [[true, t('oui')], [false, t('non')]]),
     groupeChoix('aide', t('aide'), [[true, t('oui')], [false, t('non')]]),
   );
-  // La progression de l'élève (coches de l'accueil) : combien d'activités finies, et la remise à zéro.
-  const progres = document.createElement('p');
-  progres.className = 'ligne-progres';
-  const nbProgres = document.createElement('span');
-  nbProgres.textContent = t('progres').replace('{n}', nombreFaites());
-  const effacer = document.createElement('button');
-  effacer.type = 'button';
-  effacer.className = 'btn btn-petit';
-  effacer.textContent = t('progresEffacer');
-  effacer.addEventListener('click', () => {
-    if (!window.confirm(t('progresConfirmer'))) return;
-    effacerProgres();
-    rendreParents();
-  });
-  effacer.disabled = nombreFaites() === 0;
-  progres.append(nbProgres, effacer);
-  const bProgres = bloc(t('progresTitre'), '', 'progres', t('progres').replace('{n}', nombreFaites()));
-  bProgres.append(progres);
+  const bProgres = blocSuivi();
   const aideAide = document.createElement('p');
   aideAide.textContent = t('aideAide');
   bQuestions.append(
@@ -777,7 +974,7 @@ export function rendreParents() {
   bVersion.append(ligneMaj);
 
   // La version en premier : une ligne, sans avoir à descendre (les mises à jour se font seules, à l'accueil).
-  zone.append(...[bVersion, bLangue, bActivites, bQuestions, bProgres, bPhotos, bVoix, bToucher, blocTextes(), bIpad].map((x) => x.racine || x));
+  zone.append(...[bVersion, bLangue, bProgres, bActivites, bQuestions, bPhotos, bVoix, bToucher, blocTextes(), bIpad].map((x) => x.racine || x));
   // La licence : usage non commercial (LICENSE.md).
   const mention = document.createElement('p');
   mention.className = 'mention-licence';

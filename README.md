@@ -218,6 +218,19 @@ Police : `polices/` contient BIZ UDPGothic réduite aux caractères de l'applica
 
 Mise en ligne : `npm run version-sw <numéro>` change la version du service worker. Les appareils reçoivent la nouvelle version en arrière-plan ; **elle se met en place toute seule** dès qu'on est à l'accueil (jamais au milieu d'un exercice ou d'une べんきょう : elle attend le retour à l'accueil), la page se recharge et « あたらしい くらべように なったよ。 » s'affiche quelques secondes. Personne n'a rien à toucher. Les fichiers d'une version ne sont jamais mélangés avec ceux de la suivante. (Les versions jusqu'à la v52 attendaient qu'on touche « あたらしく する » : la v53 les remplace d'office.) Elle écrit aussi `src/version.js` : le numéro affiché en haut de l'espace parents (rubrique « Version »), avec le bouton « Chercher une nouvelle version » qui dit si c'est la dernière version, ou propose « Mettre à jour maintenant ». L'appli cherche aussi toute seule au lancement, au retour dans l'appli et toutes les 15 minutes. À la toute première ouverture, l'installation hors ligne ne recharge plus la page (avant, l'élève était renvoyé à l'accueil en pleine activité). Polices et icônes sont reprises de la version déjà installée : une mise à jour ne télécharge que le code (environ 0,8 Mo), elle est prête plus vite, et une app fermée trop tôt ne la bloque plus.
 
+## Suivi de l'élève / 子どもの 進み具合
+
+Dans l'espace parents, la rubrique « Progression de l'élève » (juste après la langue) montre ce que l'élève a fait sur les 7 ou 30 derniers jours, ou depuis le début :
+
+- les jours d'entraînement et le temps passé ; le nombre de questions, trouvées **du premier coup**, **après une erreur ou une aide**, ou dont la **réponse a été montrée** (わからない) ; les leçons finies (べんきょう, ね、しっていた？) ;
+- « Bien réussi » (au moins 80 % du premier coup) et « À retravailler » (moins de 50 %, ou des réponses souvent montrées), avec les **pièges reconnus** : sur la règle, lire le nombre au bout de l'objet sans partir de son début ; pour l'argent, donner le nombre de pièces au lieu de leur valeur ;
+- pour chaque activité, une barre (du premier coup / après une aide / réponse montrée, une seule teinte du foncé au clair, les nombres écrits à côté) et la tendance (« en progrès », « en baisse ») quand il y a au moins deux séries ;
+- les dernières séries (date, heure, résultat ; « interrompue » si l'élève est sorti avant la fin).
+
+**Compte rendu à partager** : un texte, en japonais (pour l'enseignant) ou en français, qu'on peut lire avant (« Voir le compte rendu »), puis partager (LINE, e-mail… par la feuille de partage du téléphone) ou copier. Tout reste sur l'appareil : rien n'est envoyé sans ce geste. Deux boutons remettent à zéro le suivi et les coches de l'accueil.
+
+Code : `src/suivi.js` (enregistrement pendant les questions, bilan, compte rendu) ; les séries sont notées par `questions/session.js` (début, erreurs, aides, わからない, résolution) et `etude/etude.js` (leçons), la fin par `ecrans.js`.
+
 ## インストール / Installation
 
 - **Android (Chrome)**: menu ⋮ › « Installer l'application » (アプリをインストール)

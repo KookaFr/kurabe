@@ -4,6 +4,7 @@
    ====================================================================== */
 
 import { ACTIVITES } from '../accueil.js';
+import { debutSerie } from '../suivi.js';
 import { dessinerRegle } from '../dessins.js';
 import { ecranActuel, montrer, terminer } from '../ecrans.js';
 import { dessinerRuban } from './ruban.js';
@@ -25,6 +26,9 @@ export let etude = null;
 
 export function demarrerEtude(mode) {
   etude = { mode, index: 0, total: Number(reglages.nbQuestions) || 6 };
+  // Le suivi : la leçon compte quand elle est finie (écran de fin).
+  const activite = ACTIVITES.find((a) => a.etude === mode);
+  if (activite) debutSerie(activite.n, true);
   const lecon = Boolean(LECONS[mode]);
   $('ecran-etude').classList.toggle('mode-libre', mode === 'libre');
   $('ecran-etude').classList.toggle('mode-lecon', lecon);

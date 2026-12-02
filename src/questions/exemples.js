@@ -151,7 +151,7 @@ export function elementExemples(q, { H = 160 } = {}) {
   const haut = Math.max(36, Math.min(130, H - 96));
   e.ex.forEach((x, i) => {
     const col = document.createElement('div');
-    col.className = 'ex-col';
+    col.className = `ex-col${q.resolu && i === q.bonne ? ' juste' : ''}`;
     if (!x) {
       col.classList.add('vide');
       el.append(col);

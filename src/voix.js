@@ -29,13 +29,28 @@ export const voixGrave = () => reglages.voixGenre === 'homme' && !reglages.voixN
 
 export let paroles = 0;
 
-export function parler(segmentsOuTexte, fin) {
+export function parler(segmentsOuTexte, finVoix) {
   paroles += 1;
   if (!plateforme.voix.disponible) {
-    if (fin) setTimeout(fin, 1500);
+    if (finVoix) setTimeout(finVoix, 1500);
     return;
   }
   const texte = Array.isArray(segmentsOuTexte) ? lecture(segmentsOuTexte) : String(segmentsOuTexte);
+  // Chrome sur Android oublie parfois de dire que la phrase est finie : sans secours, ce qui attend la fin
+  // (la question qui revient, l'étape suivante d'une aide) n'arriverait jamais. On l'appelle une seule fois,
+  // à la fin de la voix ou, au plus tard, après le temps qu'il faut pour dire le texte.
+  let fin = null;
+  if (finVoix) {
+    let fait = false;
+    const rythme = Number(reglages.vitesse) || 0.9;
+    const secours = setTimeout(() => fin(), Math.max(2000, (texte.length * 190) / rythme) + 2500);
+    fin = () => {
+      if (fait) return;
+      fait = true;
+      clearTimeout(secours);
+      finVoix();
+    };
+  }
   try {
     plateforme.voix.parler(texte, {
       voix: voixJaponaise(),

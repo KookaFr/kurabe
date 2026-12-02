@@ -223,7 +223,10 @@ export function rendreQuestion() {
       const st = getComputedStyle(etabli);
       const interieur = etabli.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom);
       const hLignes = lignes.reduce((h, l) => h + l.el.getBoundingClientRect().height, 0) + (parseFloat(st.rowGap) || 0) * lignes.length;
-      etabli.append(elementExemples(q, { H: interieur - hLignes - 4 }));
+      // Petit écran : la carte prend la place des deux nombres (elle les écrit, la bonne réponse en vert).
+      const serre = interieur - hLignes < 170;
+      if (serre) lignes.forEach((l) => { l.el.hidden = true; });
+      etabli.append(elementExemples(q, { H: serre ? interieur - 4 : interieur - hLignes - 4 }));
       etabli.append(zoneReperes);
       majBoutonAide();
       return;
@@ -413,41 +416,25 @@ function resoudre(q, message, trouve) {
   $('retour').innerHTML = htmlMots(message);
   $('retour').classList.toggle('ok', trouve);
   afficherRappel(q);
-  // Questions sur des nombres (cm, m と cm, g, kg と g, mL, L と mL) : après l'explication, des choses réelles.
+  // Questions sur des nombres (cm, m と cm, g, kg と g, mL, L と mL) : tout de suite, deux choses réelles
+  // de la même mesure (à la place des barres ou des balances), et la voix enchaîne « たとえば、 … ».
   q.exemples = q.type === 'nombre' || q.type === 'mesures' ? exemplesDe(q) : null;
-  parler(message, () => montrerExemples(q));
+  q.exemplesVus = Boolean(q.exemples);
+  const dit = q.exemples ? [...message, ' ', ...phraseExemples(q, segValeur)] : message;
+  q.messageFinal = dit;
+  parler(dit);
   // Même trouvé du premier coup, on montre pourquoi c'est juste.
-  if ((q.type === 'nombre' || q.type === 'mesures') && q.aide < q.aideMax) {
-    q.aide = q.aideMax;
-    rendreQuestion();
-  }
+  if ((q.type === 'nombre' || q.type === 'mesures') && q.aide < q.aideMax) q.aide = q.aideMax;
+  if (q.type === 'nombre' || q.type === 'mesures') rendreQuestion();
   rendreApresReponse();
   if (q.type === 'libre') {
     q.indices = true;
     if (q.aligne) afficherPreuve(); else aligner();
-  } else {
+  } else if (!q.exemplesVus) {
     afficherPreuve();
   }
   majBoutonAide();
   $('btn-suivant').hidden = false;
-}
-
-// « たとえば、 2 m は バスケの せんしゅ くらい。 70 cm は テーブルの たかさ くらい。 » : une fois l'explication dite,
-// les deux choses s'affichent (à la place des barres ou des balances) et la voix les nomme.
-let minuteurExemples = 0;
-function montrerExemples(q) {
-  clearTimeout(minuteurExemples);
-  if (!q.exemples || q.exemplesVus) return;
-  minuteurExemples = setTimeout(() => {
-    if (q !== courante() || !q.resolu || ecranActuel !== 'question') return;
-    q.exemplesVus = true;
-    rendreQuestion();
-    const phrase = phraseExemples(q, segValeur);
-    // L'explication a été dite et lue : le texte laisse la place aux exemples (🔊 redit tout).
-    $('retour').innerHTML = htmlMots(phrase);
-    q.messageFinal = [...q.messageFinal, ' ', ...phrase];
-    parler(phrase);
-  }, 900);
 }
 
 // Après une erreur ou « わからない » : l'aide avance d'un cran (repères, balance, verres identiques,

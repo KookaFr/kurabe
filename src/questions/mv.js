@@ -1030,7 +1030,10 @@ function rendreMesuresQ(q, scene, W, H) {
   if (q.preuve && q.theme === 'kasa' && jauges) preuveVerres({ cap: q.max * 1.1 }, scene, q.valeurs);
   if (q.exemplesVus) {
     scene.classList.add('avec-keta');
-    scene.append(elementExemples(q, { H: H - rangee.getBoundingClientRect().height - 16 }));
+    // Petit écran : la carte prend la place des deux boutons (elle écrit les nombres, la bonne réponse en vert).
+    const reste = H - rangee.getBoundingClientRect().height - 16;
+    if (reste < 170) rangee.hidden = true;
+    scene.append(elementExemples(q, { H: reste < 170 ? H - 8 : reste }));
   }
 }
 

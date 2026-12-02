@@ -15,7 +15,7 @@
 
 import { ACTIVITES, activiteLiee, lancerActivite, rendreAccueil } from './accueil.js';
 import {
-  appliquerAnimations, definirLiens, ecranActuel, finDe, lienActuel, montrer, proposerMiseAJour,
+  annoncerMiseAJour, appliquerAnimations, definirLiens, ecranActuel, finDe, lienActuel, montrer, proposerMiseAJour,
 } from './ecrans.js';
 import { installerMotsAide } from './explications.js';
 import {
@@ -142,5 +142,6 @@ document.addEventListener('contextmenu', (ev) => {
   await plateforme.stockage.ouvrir();
   definirPhotos(await plateforme.stockage.tous());
 
+  annoncerMiseAJour();
   if (plateforme.installation.possible) plateforme.installation.enregistrerServiceWorker(proposerMiseAJour);
 })();

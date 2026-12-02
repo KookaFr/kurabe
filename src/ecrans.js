@@ -13,13 +13,16 @@ import { parler, sons } from './voix.js';
 const ECRANS = ['accueil', 'question', 'etude', 'fin', 'parents', 'photo'];
 export let ecranActuel = 'accueil';
 
-let majEnAttente = null;   // la nouvelle version attend ; on la propose seulement à l'accueil (jamais sur つぎへ)
+// La nouvelle version attend : elle se met en service toute seule, à l'accueil seulement (jamais au milieu
+// d'un exercice ou d'une べんきょう). Personne n'a rien à toucher : pas de menu, pas de bouton.
+let majEnAttente = null;
+const CLE_MAJ = 'kurabe.mise-a-jour';
 export function montrer(nom) {
   plateforme.voix.annuler();
   if (versementEnCours) arreterVersement(false);
   ECRANS.forEach((e) => { $(`ecran-${e}`).hidden = e !== nom; });
   ecranActuel = nom;
-  $('maj').hidden = !(nom === 'accueil' && majEnAttente);
+  if (nom === 'accueil' && majEnAttente) mettreAJour();
   window.scrollTo(0, 0);
   focaliser($(`ecran-${nom}`).querySelector('h1, h2, .consigne'));
 }
@@ -31,13 +34,26 @@ export function focaliser(el) {
   try { el.focus({ preventScroll: true }); } catch { /* rien */ }
 }
 
-// Une nouvelle version est prête : la barre « あたらしく する » (activer : la met en service).
+// Une nouvelle version est prête (activer : la met en service, la page se recharge).
 export function proposerMiseAJour(activer) {
   majEnAttente = activer;
+  if (ecranActuel === 'accueil') mettreAJour();
+}
+function mettreAJour() {
+  const activer = majEnAttente;
+  majEnAttente = null;
+  try { sessionStorage.setItem(CLE_MAJ, '1'); } catch { /* rien */ }
+  activer();
+}
+// Juste après le rechargement : « あたらしい くらべように なったよ。 » quelques secondes, en bas de l'accueil.
+export function annoncerMiseAJour() {
+  let faite = false;
+  try { faite = sessionStorage.getItem(CLE_MAJ) === '1'; sessionStorage.removeItem(CLE_MAJ); } catch { /* rien */ }
+  if (!faite) return;
   const barre = $('maj');
-  barre.hidden = ecranActuel !== 'accueil';
-  $('maj-oui').onclick = () => { barre.hidden = true; activer(); };
-  $('maj-non').onclick = () => { barre.hidden = true; majEnAttente = null; };
+  barre.hidden = false;
+  barre.classList.add('faite');
+  setTimeout(() => { barre.hidden = true; }, 4000);
 }
 
 export const animationsReduites = () => reglages.animations === 'reduites' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,7 +1,7 @@
 /* くらべよう : fonctionnement hors ligne.
    VERSION change à chaque mise à jour (npm run version-sw l'écrit depuis git) : le nouveau cache se remplit,
-   puis la page propose « あたらしく する » ; l'ancienne version reste servie jusqu'à ce que l'élève accepte,
-   pour ne jamais mélanger un index.html neuf et des modules src/ anciens. */
+   puis la page passe à la nouvelle version d'elle-même, à l'accueil (jamais pendant un exercice) ; jusque-là
+   l'ancienne reste servie entière, pour ne jamais mélanger un index.html neuf et des modules src/ anciens. */
 const VERSION = 'kurabe-v52-8b7d7fa';
 const FICHIERS = [
   './index.html', './kurabe.css', './manifest.webmanifest',
@@ -29,10 +29,12 @@ self.addEventListener('install', (ev) => {
       if (!r.ok) throw new Error(`${f} : ${r.status}`);
       return c.put(f, r);
     })))
-    // Les versions 30 et plus anciennes n'ont pas la barre « あたらしく する » : on les remplace tout de suite,
-    // comme elles le faisaient elles-mêmes (la nouvelle version s'affiche au prochain lancement).
+    // Jusqu'à la v52, la page attendait qu'on touche « あたらしく する » : on remplace ces versions tout de suite
+    // (la page se recharge d'elle-même). Les suivantes se mettent en service seules, à l'accueil.
     .then(() => caches.keys())
-    .then((cles) => { if (cles.some((c) => /^kurabe-v([12]?\d|30)$/.test(c))) self.skipWaiting(); }));
+    .then((cles) => {
+      if (cles.some((c) => { const m = c.match(/^kurabe-v(\d+)/); return m && Number(m[1]) <= 52; })) self.skipWaiting();
+    }));
 });
 
 self.addEventListener('activate', (ev) => {

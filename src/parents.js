@@ -117,7 +117,7 @@ const TEXTES = {
     chercherMaj: 'Chercher une nouvelle version',
     majCherche: 'Recherche… (téléchargement de la nouvelle version s’il y en a une)',
     majAJour: 'C’est la dernière version.',
-    majNouvelle: 'Une nouvelle version est prête.',
+    majNouvelle: 'Une nouvelle version est prête (elle se met aussi en place toute seule au retour à l’accueil).',
     majInstaller: 'Mettre à jour maintenant',
     majHorsLigne: 'Impossible de vérifier : l’appareil n’est pas connecté à Internet.',
     majImpossible: 'Les mises à jour sont automatiques ici (pas d’installation hors ligne).',
@@ -243,7 +243,7 @@ const TEXTES = {
     chercherMaj: '新しいバージョンをさがす',
     majCherche: 'さがしています…（新しいバージョンがあればダウンロードします）',
     majAJour: 'これが最新のバージョンです。',
-    majNouvelle: '新しいバージョンの準備ができました。',
+    majNouvelle: '新しいバージョンの準備ができました（ホーム画面に戻ると自動で新しくなります）。',
     majInstaller: '今すぐ新しくする',
     majHorsLigne: 'インターネットにつながっていないので、たしかめられません。',
     majImpossible: 'ここでは自動で新しくなります（オフライン用のインストールなし）。',
@@ -727,7 +727,8 @@ export function rendreParents() {
   ligneMaj.append(chercher, etat);
   bVersion.append(ligneMaj);
 
-  zone.append(bLangue, bActivites, bPhotos, bVoix, bToucher, blocTextes(), bIpad, bVersion);
+  // La version en premier : une ligne, sans avoir à descendre (les mises à jour se font seules, à l'accueil).
+  zone.append(bVersion, bLangue, bActivites, bPhotos, bVoix, bToucher, blocTextes(), bIpad);
   // La licence : usage non commercial (LICENSE.md).
   const mention = document.createElement('p');
   mention.className = 'mention-licence';

@@ -23,6 +23,15 @@ const TEXTES = {
     titre: 'Réglages pour les parents',
     fermer: 'Retour',
     langue: 'Langue de cette page',
+    questions: 'Questions et aides',
+    sousActivites: 'Choisir les activités montrées à l’élève',
+    sousQuestions: 'Nombre de questions, écriture, aides, compteurs, balance',
+    progresTitre: 'Progression de l’élève',
+    sousPhotos: 'Utiliser des photos d’objets de la maison',
+    sousVoix: 'Voix (femme ou homme), vitesse, sons',
+    sousToucher: 'Temps d’appui, touchers répétés, animations',
+    sousTextes: 'Changer les phrases que dit l’application',
+    sousIpad: 'Installer l’application, bloquer l’écran',
     activites: 'Activités proposées',
     activitesAide: 'Gardez au moins une activité. Commencez par la 1, puis ajoutez les autres quand elle est réussie.',
     nbQuestions: 'Questions par série',
@@ -149,6 +158,15 @@ const TEXTES = {
     titre: '保護者の方の設定',
     fermer: '戻る',
     langue: 'このページの言語',
+    questions: '問題とヒント',
+    sousActivites: '子どもに見せる問題を選ぶ',
+    sousQuestions: '問題の数・表記・ヒント・助数詞・はかり',
+    progresTitre: '子どもの進み具合',
+    sousPhotos: '家の物の写真を使う',
+    sousVoix: '声（女性・男性）・速さ・効果音',
+    sousToucher: '長押し・連続タッチ・アニメーション',
+    sousTextes: 'アプリが話す文を変える',
+    sousIpad: 'インストール・画面の固定',
     activites: '表示する問題',
     activitesAide: '1つ以上選んでください。1から始めて、できるようになったら他の問題を増やしましょう。',
     nbQuestions: '1回あたりの問題数',
@@ -275,18 +293,45 @@ const TEXTES = {
 
 export const t = (cle) => (TEXTES[reglages.langue] || TEXTES.fr)[cle] ?? cle;
 
-function bloc(titre, aide) {
-  const section = document.createElement('section');
-  section.className = 'bloc';
-  const h = document.createElement('h3');
-  h.textContent = titre;
-  section.append(h);
+// Les rubriques qu'on a ouvertes restent ouvertes (même après un changement de réglage ou de langue).
+const CLE_OUVERTS = 'kurabe.parents.ouverts';
+let ouverts = new Set();
+try { ouverts = new Set(JSON.parse(localStorage.getItem(CLE_OUVERTS) || '[]')); } catch { /* rien */ }
+const sauverOuverts = () => { try { localStorage.setItem(CLE_OUVERTS, JSON.stringify([...ouverts])); } catch { /* rien */ } };
+
+// Un bloc de réglages. Avec une clé : une rubrique repliable (titre et une ligne de résumé ; repliée au départ).
+// On ajoute le contenu au bloc renvoyé ; bloc.racine est ce qu'on place dans la page.
+function bloc(titre, aide, cle = null, sous = '') {
+  let section;
+  let contenu;
+  if (cle) {
+    section = document.createElement('details');
+    section.className = 'bloc repliable';
+    section.open = ouverts.has(cle);
+    section.addEventListener('toggle', () => {
+      if (section.open) ouverts.add(cle); else ouverts.delete(cle);
+      sauverOuverts();
+    });
+    const resume = document.createElement('summary');
+    resume.innerHTML = `<span class="bloc-titre">${echapper(titre)}</span>${sous ? `<span class="bloc-sous">${echapper(sous)}</span>` : ''}`;
+    contenu = document.createElement('div');
+    contenu.className = 'bloc-contenu';
+    section.append(resume, contenu);
+  } else {
+    section = document.createElement('section');
+    section.className = 'bloc';
+    const h = document.createElement('h3');
+    h.textContent = titre;
+    section.append(h);
+    contenu = section;
+  }
   if (aide) {
     const p = document.createElement('p');
     p.textContent = aide;
-    section.append(p);
+    contenu.append(p);
   }
-  return section;
+  contenu.racine = section;
+  return contenu;
 }
 
 let compteurChamps = 0;
@@ -436,8 +481,8 @@ function listePhotos() {
 /* ----- Textes des aides et des indices, modifiables (textes-perso.js) ----- */
 
 function blocTextes() {
-  const b = bloc(t('textes'), t('textesAide'));
-  b.classList.add('bloc-textes');
+  const b = bloc(t('textes'), t('textesAide'), 'textes', t('sousTextes'));
+  b.racine.classList.add('bloc-textes');
   const statut = document.createElement('p');
   statut.className = 'statut-textes';
   statut.setAttribute('role', 'status');
@@ -569,9 +614,10 @@ export function rendreParents() {
   bLangue.append(groupeChoix('langue', t('langue'), [['fr', 'Français'], ['ja', '日本語']], { apres: rendreParents }));
   bLangue.querySelector('legend').hidden = true;
 
-  const bActivites = bloc(t('activites'), t('activitesAide'));
-  bActivites.append(
-    groupeActivites(),
+  const bActivites = bloc(t('activites'), t('activitesAide'), 'activites', t('sousActivites'));
+  bActivites.append(groupeActivites());
+  const bQuestions = bloc(t('questions'), '', 'questions', t('sousQuestions'));
+  bQuestions.append(
     groupeChoix('nbQuestions', t('nbQuestions'), [[4, '4'], [6, '6'], [8, '8']]),
     groupeChoix('ecriture', t('ecriture'), [['hiragana', t('hiragana')], ['kanji', t('kanji')]]),
     groupeChoix('lireUnites', t('lireUnites'), [[true, t('oui')], [false, t('non')]]),
@@ -596,28 +642,29 @@ export function rendreParents() {
   });
   effacer.disabled = nombreFaites() === 0;
   progres.append(nbProgres, effacer);
-  bActivites.append(progres);
+  const bProgres = bloc(t('progresTitre'), '', 'progres', t('progres').replace('{n}', nombreFaites()));
+  bProgres.append(progres);
   const aideAide = document.createElement('p');
   aideAide.textContent = t('aideAide');
-  bActivites.append(
+  bQuestions.append(
     aideAide,
     groupeChoix('nombreMax', t('nombreMax'), [[10, '10'], [20, '20'], [50, '50'], [100, '100'], [1000, '1000']]),
     groupeChoix('compter', t('compter'), [[true, t('oui')], [false, t('non')]]),
   );
-  bActivites.append(groupeCompteurs(), groupeChoix('exemple', t('exemple'), [[true, t('oui')], [false, t('non')]]));
+  bQuestions.append(groupeCompteurs(), groupeChoix('exemple', t('exemple'), [[true, t('oui')], [false, t('non')]]));
   const balanceAide = document.createElement('p');
   balanceAide.textContent = t('balanceAide');
-  bActivites.append(groupeChoix('balance', t('balance'), [['aiguille', t('balanceAiguille')], ['numerique', t('balanceNumerique')]]), balanceAide);
+  bQuestions.append(groupeChoix('balance', t('balance'), [['aiguille', t('balanceAiguille')], ['numerique', t('balanceNumerique')]]), balanceAide);
   const etudeAide = document.createElement('p');
   etudeAide.textContent = t('etudeAide');
   const aideMV = document.createElement('p');
   aideMV.textContent = t('aideMV');
-  bActivites.append(etudeAide, aideMV);
+  bQuestions.append(etudeAide, aideMV);
   const aideCourt = document.createElement('p');
   aideCourt.textContent = t('courtAide');
-  bActivites.append(aideCourt);
+  bQuestions.append(aideCourt);
 
-  const bPhotos = bloc(t('photos'), t('photosAide'));
+  const bPhotos = bloc(t('photos'), t('photosAide'), 'photos', t('sousPhotos'));
   if (!plateforme.stockage.persistant) {
     const avert = document.createElement('p');
     avert.className = 'avertissement';
@@ -648,7 +695,7 @@ export function rendreParents() {
     prive,
   );
 
-  const bVoix = bloc(t('voix'));
+  const bVoix = bloc(t('voix'), '', 'voix', t('sousVoix'));
   const ecouter = document.createElement('button');
   ecouter.type = 'button';
   ecouter.className = 'btn';
@@ -688,7 +735,7 @@ export function rendreParents() {
     bVoix.append(p);
   }
 
-  const bToucher = bloc(t('toucher'));
+  const bToucher = bloc(t('toucher'), '', 'toucher', t('sousToucher'));
   bToucher.append(
     groupeChoix('dureeAppui', t('dureeAppui'), [[0, t('immediat')], [300, '0,3 s'], [600, '0,6 s'], [1000, '1 s']]),
     groupeChoix('antiRebond', t('antiRebond'), [[0, t('non')], [300, t('rebondMeme')], [500, '0,5 s'], [1000, '1 s']]),
@@ -696,7 +743,7 @@ export function rendreParents() {
     groupeChoix('animations', t('animations'), [['auto', t('animAuto')], ['reduites', t('animReduites')]], { apres: appliquerAnimations }),
   );
 
-  const bIpad = bloc(t('ipad'), t('ipadAide'));
+  const bIpad = bloc(t('ipad'), t('ipadAide'), 'ipad', t('sousIpad'));
 
   // La version qui tourne sur cet appareil, et chercher une nouvelle version tout de suite.
   const bVersion = bloc(`${t('version')} : くらべよう ${VERSION}`);
@@ -728,7 +775,7 @@ export function rendreParents() {
   bVersion.append(ligneMaj);
 
   // La version en premier : une ligne, sans avoir à descendre (les mises à jour se font seules, à l'accueil).
-  zone.append(bVersion, bLangue, bActivites, bPhotos, bVoix, bToucher, blocTextes(), bIpad);
+  zone.append(...[bVersion, bLangue, bActivites, bQuestions, bProgres, bPhotos, bVoix, bToucher, blocTextes(), bIpad].map((x) => x.racine || x));
   // La licence : usage non commercial (LICENSE.md).
   const mention = document.createElement('p');
   mention.className = 'mention-licence';

@@ -2574,3 +2574,23 @@ html[data-motion="reduce"] .exemples { animation: none; }
 /* Espace parents : la version et « chercher une nouvelle version ». */
 .ligne-maj { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .etat-maj { margin: 0; flex: 1 1 14em; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Espace parents : rubriques repliables (repliées au départ ; un titre et une ligne qui dit ce qu'il y a dedans). */
+details.bloc.repliable { display: block; padding: 0; }
+details.bloc.repliable > summary {
+  list-style: none; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px;
+  min-height: 56px; padding: 12px 18px; cursor: pointer; border-radius: var(--rayon); touch-action: manipulation;
+}
+details.bloc.repliable > summary::-webkit-details-marker { display: none; }
+details.bloc.repliable > summary::after {
+  content: ""; grid-column: 2; grid-row: 1 / span 2; width: 11px; height: 11px; margin-right: 4px;
+  border-right: 3px solid var(--encre-douce); border-bottom: 3px solid var(--encre-douce); transform: rotate(45deg);
+  transition: transform .2s;
+}
+details.bloc.repliable[open] > summary::after { transform: rotate(-135deg); }
+details.bloc.repliable > summary:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+.bloc-titre { grid-column: 1; font-weight: 700; font-size: 1.15rem; }
+.bloc-sous { grid-column: 1; color: var(--encre-douce); font-size: .9rem; }
+.bloc-contenu { display: flex; flex-direction: column; gap: 12px; padding: 4px 18px 18px; }
+details.bloc.repliable[open] > summary { border-bottom: 1px solid var(--grille); border-radius: var(--rayon) var(--rayon) 0 0; }
+@media (prefers-reduced-motion: reduce) { details.bloc.repliable > summary::after { transition: none; } }

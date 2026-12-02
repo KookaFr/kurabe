@@ -167,7 +167,7 @@ Les symboles sont dits en mots (100 g → 100グラム, ＋ → たす, ＝ → 
 
 ## おうちの人へ / Pour les parents
 
-Appuyez 2 secondes sur « おうちの人 » pour ouvrir les réglages, en japonais ou en français. Vous pourrez y choisir les activités, l'écriture (hiragana, ou kanji avec furigana) et la sensibilité au toucher.
+Appuyez 2 secondes sur « おうちの人 » pour ouvrir les réglages, en japonais ou en français. Vous pourrez y choisir les activités, l'écriture (hiragana, ou kanji avec furigana) et la sensibilité au toucher. En haut : la version et la langue de la page. Dessous, des rubriques repliées (un titre et une ligne qui dit ce qu'il y a dedans) : Activités proposées, Questions et aides, Progression de l'élève, Photos, Voix et sons, Toucher, Textes des aides, Sur la tablette ou le smartphone. On ouvre seulement celle dont on a besoin ; celles qu'on a ouvertes le restent.
 
 La voix peut être une voix de femme ou d'homme. Le navigateur ne dit pas si une voix est d'homme : l'application reconnaît les voix japonaises d'homme connues (Otoya et Hattori sur iPad, Ichiro ou Keita sur Windows) et liste les voix japonaises installées pour en choisir une précise. S'il n'y a pas de voix d'homme, la voix habituelle est rendue plus grave, et l'espace parents explique comment en installer une (iPad : Réglages › Accessibilité › Contenu énoncé › Voix › Japonais › Otoya).
 

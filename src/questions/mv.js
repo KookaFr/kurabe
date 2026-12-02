@@ -10,6 +10,7 @@ import {
 } from '../dessins.js';
 import { animationsReduites } from '../ecrans.js';
 import { etapeChiffres, tableauChiffres } from './chiffres.js';
+import { conversionMontree, elementConversion, etapeConversion } from './conversion.js';
 import { MAX_HAKARI } from '../lecons/moteur.js';
 import { $, choisir, entier, melanger } from '../outils.js';
 import { photos } from '../photos.js';
@@ -412,7 +413,8 @@ export function messageErreurMV(q) {
     const regle = balanceNumerique()
       ? (q.demande === 'plus' ? [SUJI, 'が ', OOKI, 'きい ほうが ', OMO, 'い。'] : [SUJI, 'が ', CHIISA, 'さい ほうが ', KARU, 'い。'])
       : (q.demande === 'plus' ? ['はりが たくさん まわった ほうが ', OMO, 'い。'] : ['はりが すこししか まわらない ほうが ', KARU, 'い。']);
-    return q.essais.size <= 1 ? [...tp('mv.devine'), ' ', ...regle] : ['おしい！ ', ...regle];
+    // 1re fausse devinette (attendue) ou erreur suivante ; à deux réponses, on compte les fautes (rien n'est barré).
+    return Math.max(q.essais.size, q.fautes || 0) <= 1 ? [...tp('mv.devine'), ' ', ...regle] : ['おしい！ ', ...regle];
   }
   if (q.type === 'balance') return ['おしい！ ', ...regleBalance(q.demande)];
   if (q.type === 'hakari') return tp(balanceNumerique() ? 'mv.hakariNum' : 'mv.hakari');
@@ -985,8 +987,8 @@ function rendreMesuresQ(q, scene, W, H) {
   const rangee = document.createElement('div');
   rangee.className = 'rangee-mv mesures';
   // Mêmes hauteurs de boutons, que la conversion (＝ 1000 g) soit affichée ou non : les jauges restent alignées.
-  rangee.classList.toggle('avec-conversion', q.mixte && q.aide >= 1);
-  const hJauge = Math.max(60, H - (q.mixte && q.aide >= 1 ? 112 : 84) - 28);
+  rangee.classList.toggle('avec-conversion', q.mixte && conversionMontree(q));
+  const hJauge = Math.max(60, H - (q.mixte && conversionMontree(q) ? 112 : 84) - 28);
   const cadrans = [];
   q.valeurs.forEach((v, k) => {
     const col = document.createElement('div');
@@ -996,7 +998,7 @@ function rendreMesuresQ(q, scene, W, H) {
     bouton.type = 'button';
     bouton.className = 'choix-valeur';
     bouton.innerHTML = `<span class="valeur-texte">${html([segValeur(v)])}</span>`;
-    if (v.grande && q.aide >= 1) bouton.innerHTML += `<span class="conversion">＝ ${nombreUnite(v.val, u)}</span>`;
+    if (v.grande && conversionMontree(q)) bouton.innerHTML += `<span class="conversion">＝ ${nombreUnite(v.val, u)}</span>`;
     cible(bouton, k, v.lecture);
     col.append(bouton);
     if (jauges) {
@@ -1014,6 +1016,10 @@ function rendreMesuresQ(q, scene, W, H) {
     rangee.append(col);
   });
   scene.append(rangee);
+  if (etapeConversion(q)) {
+    scene.classList.add('avec-keta');
+    scene.append(elementConversion(q, { W: W - 8, H: H - rangee.getBoundingClientRect().height - 16 }));
+  }
   if (etapeChiffres(q)) {
     // L'unité de comparaison : g ou mL (après la conversion de kg ou L).
     scene.append(tableauChiffres(q, scene, rangee, W, H, UNITES[uniteDe(q.theme)].d));

@@ -2510,7 +2510,9 @@ html[data-motion="reduce"] .keta-chiffre { transition: none; }
 .scene.avec-keta { flex-direction: column; gap: 10px; }
 .scene.avec-keta .keta { margin-top: 0; }
 /* Pendant l'aide chiffre par chiffre, pas de règle en bas : la place va aux nombres. */
-.etabli.nombres:has(.keta) { padding-bottom: 12px; }
+.etabli.nombres:has(.keta), .etabli.nombres.avec-conv { padding-bottom: 12px; }
+/* Pendant « 1 m ＝ 100 cm », les deux nombres restent lisibles mais plus serrés (la barre a besoin de place). */
+.etabli.nombres.avec-conv .ligne { min-height: 0; padding: 2px 0; flex-shrink: 0; }
 .etabli .keta.a-droite { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); margin: 0; }
 .keta.a-droite .keta-ligne { max-width: calc(5 * var(--l) + 4 * 3px); }
 .keta.a-droite .keta-sens { display: none; }
@@ -2520,3 +2522,32 @@ html[data-motion="reduce"] .keta-chiffre { transition: none; }
 @keyframes keta-pret { from { transform: scale(.8); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .keta-chiffre.actif { animation: none; } }
 html[data-motion="reduce"] .keta-chiffre.actif { animation: none; }
+
+/* ----- Pourquoi 1 m ＝ 100 cm (1 kg ＝ 1000 g, 1 L ＝ 1000 mL) : une barre par mètre, la 1re coupée en 10
+   morceaux qui se remplissent pendant qu'on compte (10, 20 … 100), puis l'étiquette « 100 cm ». ----- */
+.conv {
+  display: flex; flex-direction: column; gap: 8px; align-self: center; margin: 6px auto 0; padding: 7px 12px;
+  border-radius: 16px; background: var(--surface); border: 1px solid var(--grille); position: relative; z-index: 1;
+}
+.conv-rangee { display: grid; grid-template-columns: auto var(--wb); column-gap: 10px; row-gap: 2px; align-items: center; }
+.conv-nom { font-size: max(14px, calc(var(--hb) * .6)); font-weight: 700; text-align: right; white-space: nowrap; }
+.conv-barre {
+  display: grid; grid-template-columns: repeat(10, 1fr); width: var(--wb); height: var(--hb);
+  border: 3px solid var(--encre); border-radius: 8px; overflow: hidden; background: var(--papier);
+}
+.conv-barre.cache { visibility: hidden; }
+.conv-case { display: block; transition: background-color .25s; }
+.conv-barre.coupee .conv-case + .conv-case { border-left: 2px solid var(--encre-douce); }
+.conv-case.pleine { background: color-mix(in srgb, var(--o2) 55%, var(--surface)); }
+.conv-rangee.r1 .conv-case.pleine:nth-child(even) { background: color-mix(in srgb, var(--o2) 40%, var(--surface)); }
+.conv-droite { grid-column: 2; display: flex; justify-content: flex-end; gap: .4em; min-height: 1.2em; font-weight: 700; font-size: max(12px, calc(var(--hb) * .55)); line-height: 1.2; white-space: nowrap; }
+.conv-compte { color: var(--o2); }
+.conv-total { visibility: hidden; }
+.conv-total.vu { visibility: visible; }
+.conv-total.pop { animation: keta-apparait .4s ease-out both; }
+.conv-total.fin { color: var(--bon); }
+.conv-rangee.arrive { animation: keta-arrive .5s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .conv-total.pop, .conv-rangee.arrive { animation: none; } .conv-case { transition: none; } }
+html[data-motion="reduce"] .conv-total.pop, html[data-motion="reduce"] .conv-rangee.arrive { animation: none; }
+html[data-motion="reduce"] .conv-case { transition: none; }
+.scene.avec-keta .conv { margin-top: 0; }

@@ -8,6 +8,7 @@ import { boutonMemori, dejaVue, ouvrirExplication } from '../explications.js';
 import { tp } from '../textes-perso.js';
 import { $, echapper } from '../outils.js';
 import { aideKazu, exempleDe } from './kazu.js';
+import { conversionMontree, elementConversion, etapeConversion, etapesConversion, faireConversion } from './conversion.js';
 import {
   brancherChoixChiffre, brancherReponseChiffres, elementChiffres, etapeChiffres, etapesChiffres, faireEtape, messageChoixChiffre,
   preparerChiffres, questionChiffres, rangGagnant,
@@ -125,7 +126,7 @@ export function rendreQuestion() {
 
   const etabli = $('etabli');
   etabli.replaceChildren();
-  etabli.classList.remove('libre', 'nombres', 'scene-mv');
+  etabli.classList.remove('libre', 'nombres', 'scene-mv', 'avec-conv');
   etabli.classList.toggle('sans-noms', !reglages.noms && q.type !== 'phrase');
   reinitialiserLongueurs();
   reinitialiserCibles();
@@ -163,7 +164,7 @@ export function rendreQuestion() {
     q.valeurs.forEach((v, i) => {
       const l = creerLigne(objetDessine('tepu', v.cm, v.couleur), true, [segValeur(v)]);
       l.index = i;
-      if (v.m && q.aide >= 1) {
+      if (v.m && conversionMontree(q)) {
         const conversion = document.createElement('span');
         conversion.className = 'conversion';
         conversion.innerHTML = `＝ ${nombreUnite(v.cm, 'cm')}`;
@@ -177,6 +178,14 @@ export function rendreQuestion() {
       etabli.append(l.el);
       lignes.push(l);
     });
+    if (etapeConversion(q)) {
+      // La place sous les deux nombres : hauteur intérieure de l'établi (sans ses marges), moins les nombres et les écarts.
+      etabli.classList.add('avec-conv');
+      const st = getComputedStyle(etabli);
+      const interieur = etabli.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom);
+      const hLignes = lignes.reduce((h, l) => h + l.el.getBoundingClientRect().height, 0) + (parseFloat(st.rowGap) || 0) * lignes.length;
+      etabli.append(elementConversion(q, { W: etabli.clientWidth - 24, H: Math.max(70, interieur - hLignes - 4) }));
+    }
     if (etapeChiffres(q)) {
       const hLignes = lignes.reduce((h, l) => h + l.el.getBoundingClientRect().height, 0);
       const dessous = etabli.clientHeight - hLignes - 40;
@@ -326,11 +335,39 @@ export function repondre(reponse) {
     return;
   }
 
-  q.essais.add(reponse);
   sons.oups();
   // Deviner faux dans 見た目と ちがう est le but du jeu : pas de « もう いっかい » à la première réponse.
   const devine = q.type === 'devine' && q.etape === 'devine';
-  donnerAide(q, devine ? [] : presque(q, reponse) ? tp('presque') : tp('encore'), reponse);
+  const debut = devine ? [] : presque(q, reponse) ? tp('presque') : tp('encore');
+  // Deux réponses seulement : barrer la mauvaise donnerait l'autre. Elle reste donc un vrai choix (ni barrée,
+  // ni grisée) ; l'aide doit faire comprendre. Une nouvelle erreur passe à l'aide suivante ; s'il n'en reste
+  // plus, on montre la réponse et son explication.
+  if (nombreDeChoix(q) === 2) {
+    q.fautes = (q.fautes || 0) + 1;
+    if (q.fautes > 1 && !resteUneAide(q)) {
+      resoudre(q, [...tp('voirReponse'), ...explication(q)], false);
+      return;
+    }
+    donnerAide(q, debut, reponse);
+    return;
+  }
+  q.essais.add(reponse);
+  donnerAide(q, debut, reponse);
+}
+
+// Combien de réponses la question propose (2 : deux objets, deux nombres, ながい / みじかい…).
+function nombreDeChoix(q) {
+  if (Array.isArray(q.options)) return q.options.length;
+  if (q.type === 'phrase') return 2;
+  if (['nombre', 'mesures', 'comparer'].includes(q.type) && Array.isArray(q.valeurs)) return q.valeurs.length;
+  return Array.isArray(q.objets) ? q.objets.length : 0;
+}
+
+// Reste-t-il une aide à montrer (barres, conversion, chiffres, balance, verres identiques, objets alignés) ?
+function resteUneAide(q) {
+  return ((q.type === 'nombre' || q.type === 'mesures' || q.theme === 'kazu') && q.aide < q.aideMax)
+    || (q.type === 'libre' && !q.aligne) || (q.type === 'transvaser' && q.etape === 'avant')
+    || (q.type === 'devine' && q.etape === 'devine');
 }
 
 // « おしい » n'est vrai que si la réponse était presque juste (14 pour 15, deux longueurs très proches) ;
@@ -403,7 +440,7 @@ function donnerAide(q, debut, erreur) {
     rendreQuestion();
   } else if ((q.type === 'nombre' || q.type === 'mesures') && q.aide < q.aideMax) {
     q.aide += 1;
-    message = etapeChiffres(q) ? [] : messageAide(q);
+    message = etapeChiffres(q) || etapeConversion(q) ? [] : messageAide(q);
     rendreQuestion();
   } else if (q.type === 'devine' || q.type === 'transvaser') {
     rendreQuestion();
@@ -411,6 +448,9 @@ function donnerAide(q, debut, erreur) {
   if (etapeChiffres(q) && !q.chiffres.pret && q.chiffres.choix === null) {
     // Chiffre par chiffre : la voix et l'image avancent ensemble, morceau par morceau.
     derouler(q, debut);
+  } else if (etapeConversion(q) && !q.conv?.fini) {
+    // 1 m ＝ 100 cm (1 kg ＝ 1000 g, 1 L ＝ 1000 mL) : montré, pas seulement dit.
+    derouler(q, debut, 'conversion');
   } else {
     libererRetour();
     message = [...debut, ...sansOshii(message, debut.length > 0)];
@@ -463,9 +503,12 @@ function parlerPuisRelancer(message, q) {
    quand la voix a fini (ou, si elle ne le signale pas, après un temps de secours). Toucher un chiffre,
    わからない ou la bonne réponse arrêtent le déroulement. */
 let deroulement = 0;
-function derouler(q, prefixe = []) {
+// sorte : 'chiffres' (comparer chiffre par chiffre) ou 'conversion' (1 m ＝ 100 cm…).
+function derouler(q, prefixe = [], sorte = 'chiffres') {
   clearTimeout(minuteurRelance);
-  const etapes = etapesChiffres(q);
+  const chiffres = sorte === 'chiffres';
+  const etapes = chiffres ? etapesChiffres(q) : etapesConversion(q);
+  const faire = chiffres ? faireEtape : faireConversion;
   const numero = ++deroulement;
   let texte = [];
   // La place du texte est réservée dès le début (le plus long des morceaux d'une même colonne) : le texte
@@ -487,17 +530,19 @@ function derouler(q, prefixe = []) {
   // redessin automatique (ResizeObserver) avant le 1er geste, pour qu'il ne coupe pas une animation.
   rendreQuestion();
   const encore = () => numero === deroulement && q === courante() && ecranActuel === 'question'
-    && etapeChiffres(q) && q.chiffres.choix === null;
+    && (chiffres ? etapeChiffres(q) && q.chiffres.choix === null : etapeConversion(q));
   const morceau = (i) => {
     if (!encore() || i >= etapes.length) return;
     const e = etapes[i];
-    if (faireEtape(q, e)) rendreQuestion();
+    const debut = performance.now();
+    if (faire(q, e)) rendreQuestion();
     const dire = i === 0 ? [...prefixe, ...e.dire] : e.dire;
     texte = e.nouveau && i > 0 ? [...dire] : [...texte, ...dire];
     $('retour').innerHTML = htmlMots(texte);
     $('retour').classList.remove('ok');
-    // Le dernier morceau (« どっちが 大きい？ ») : la question sur les chiffres revient si personne ne répond.
+    // Le dernier morceau (« どっちが 大きい？ », « 2 m は 200 cm。 ») : la question revient si personne ne répond.
     if (i === etapes.length - 1) {
+      if (!chiffres) libererRetour();
       parlerPuisRelancer(dire, q);
       return;
     }
@@ -506,9 +551,10 @@ function derouler(q, prefixe = []) {
       if (fait) return;
       fait = true;
       clearTimeout(secours);
-      setTimeout(() => morceau(i + 1), 250);
+      // Un geste qui dure (on compte 10, 20 … 100) : on attend qu'il soit fini, même si la voix a fini avant.
+      setTimeout(() => morceau(i + 1), Math.max(250, (e.duree || 0) - (performance.now() - debut) + 250));
     };
-    const secours = setTimeout(suite, Math.max(1800, lecture(dire).length * 230) + 1200);
+    const secours = setTimeout(suite, Math.max(1800, e.duree || 0, lecture(dire).length * 230) + 1200);
     parler(dire, suite);
   };
   setTimeout(() => morceau(0), 220);
@@ -550,9 +596,7 @@ export function nePasSavoir() {
     montrerChiffre(q, rangGagnant(q.chiffres), true);
     return;
   }
-  const resteAide = ((q.type === 'nombre' || q.type === 'mesures' || q.theme === 'kazu') && q.aide < q.aideMax)
-    || (q.type === 'libre' && !q.aligne) || (q.type === 'transvaser' && q.etape === 'avant')
-    || (q.type === 'devine' && q.etape === 'devine');
+  const resteAide = resteUneAide(q);
   if (q.sansSavoir === 1 || resteAide) {
     donnerAide(q, tp('daijoubu'));
     return;

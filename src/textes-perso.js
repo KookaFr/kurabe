@@ -28,6 +28,12 @@ export const TEXTES_PERSO = [
   { cle: 'daijoubu', groupe: 'general', prefixe: true, defaut: 'だいじょうぶ！', fr: 'Bouton わからない (avant l’aide)', ja: '「わからない」を押したとき（ヒントの前）' },
   { cle: 'voirReponse', groupe: 'general', prefixe: true, defaut: 'こたえを 見《み》て みよう。', fr: 'わからない une 2e fois : on montre la réponse', ja: '2回目の「わからない」：答えを見せる前' },
   // Comparer deux nombres de même taille, chiffre par chiffre (cm, g, mL, かず)
+  // Pourquoi 1 m ＝ 100 cm (1 kg ＝ 1000 g, 1 L ＝ 1000 mL) : la 1re aide de « m と cm », « kg と g », « L と mL »
+  { cle: 'conv.question', groupe: 'general', prefixe: true, defaut: '{一}は なん {小}かな？', vars: { 一: '1 m', 小: 'cm' }, fr: 'Conversion : la question (une barre de 1 m apparaît)', ja: '換算：1 mは何cm？' },
+  { cle: 'conv.morceaux', groupe: 'general', prefixe: true, defaut: '{片}の まとまりが 10こ。', vars: { 片: '10 cm' }, fr: 'Conversion : la barre se coupe en 10 morceaux', ja: '換算：10このまとまり' },
+  { cle: 'conv.un', groupe: 'general', prefixe: true, defaut: '{一}は {全}。', vars: { 一: '1 m', 全: '100 cm' }, fr: 'Conversion : 1 m ＝ 100 cm', ja: '換算：1 m＝100 cm' },
+  { cle: 'conv.plusieurs', groupe: 'general', prefixe: true, defaut: '{多}は {全}が {数}つ。', vars: { 多: '2 m', 全: '100 cm', 数: 2 }, fr: 'Conversion : 2 m, c’est 2 fois 100 cm', ja: '換算：2 mは100 cmが2つ' },
+  { cle: 'conv.total', groupe: 'general', prefixe: true, defaut: '{多}は {計}。', vars: { 多: '2 m', 計: '200 cm' }, fr: 'Conversion : le total (2 m ＝ 200 cm)', ja: '換算：2 m＝200 cm' },
   { cle: 'keta.aligner', groupe: 'general', prefixe: true, defaut: 'みぎの はしを そろえて ならべるよ。', fr: 'Comparer chiffre par chiffre, nombres de tailles différentes : on aligne à droite', ja: '桁数がちがうとき：右をそろえる' },
   { cle: 'keta.vides', groupe: 'general', prefixe: true, defaut: '上《うえ》は {あ}、 下《した》は {い}。', vars: { あ: 1, い: 'なにも ない' }, fr: 'Comparer chiffre par chiffre : la colonne avec une case vide', ja: '空いているところがある列' },
   { cle: 'keta.rien', groupe: 'general', defaut: 'なにも ない', fr: 'Comparer chiffre par chiffre : une case vide (dans « 下は なにも ない »)', ja: '空いているところ' },

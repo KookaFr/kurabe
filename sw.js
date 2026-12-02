@@ -13,7 +13,7 @@ const FICHIERS = [
   './src/parents.js', './src/photos.js', './src/plateforme.js', './src/questions/chiffres.js', './src/questions/conversion.js', './src/questions/exemples.js',
   './src/questions/regle.js', './src/questions/okane.js', './src/questions/kazu.js', './src/questions/longueurs.js',
   './src/questions/mv.js', './src/questions/session.js', './src/reglages.js', './src/tactile.js',
-  './src/texte.js', './src/textes-perso.js', './src/version.js', './src/voix.js',
+  './src/suivi.js', './src/texte.js', './src/textes-perso.js', './src/version.js', './src/voix.js',
 ];
 
 self.addEventListener('install', (ev) => {

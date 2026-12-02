@@ -11,7 +11,7 @@ const FICHIERS = [
   './src/etude/ruban.js', './src/etude/verre.js', './src/explications.js', './src/lecons/etapes-culture.js', './src/lecons/etapes-kazu.js',
   './src/lecons/etapes-masses.js', './src/lecons/etapes-oto.js', './src/lecons/moteur.js', './src/lecons/versement.js', './src/objets.js', './src/outils.js', './src/progres.js',
   './src/parents.js', './src/photos.js', './src/plateforme.js', './src/questions/chiffres.js', './src/questions/conversion.js', './src/questions/exemples.js',
-  './src/questions/regle.js', './src/questions/kazu.js', './src/questions/longueurs.js',
+  './src/questions/regle.js', './src/questions/okane.js', './src/questions/kazu.js', './src/questions/longueurs.js',
   './src/questions/mv.js', './src/questions/session.js', './src/reglages.js', './src/tactile.js',
   './src/texte.js', './src/textes-perso.js', './src/version.js', './src/voix.js',
 ];

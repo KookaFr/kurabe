@@ -16,6 +16,7 @@ import { MAX_HAKARI } from '../lecons/moteur.js';
 import { $, choisir, entier, melanger } from '../outils.js';
 import { photos } from '../photos.js';
 import { consigneKazu, explicationKazu, messageErreurKazu, rappelKazu, rendreKazuQ } from './kazu.js';
+import { consigneOkane, explicationOkane, messageErreurOkane, rappelOkane, rendreOkaneQ } from './okane.js';
 import { courante, repondre } from './session.js';
 import { reglages } from '../reglages.js';
 import { tp } from '../textes-perso.js';
@@ -318,6 +319,7 @@ const regleVerres = (sens) => (sens === 'plus'
 
 export function consigneMV(q) {
   if (q.theme === 'kazu') return consigneKazu(q);
+  if (q.theme === 'okane') return consigneOkane(q);
   if (q.type === 'lecture') return [nomDe(q.objets[0]), 'の ', OMO, 'さは ', segU('なん', 'g'), '？'];
   const mot = motDe(q.theme, q.demande);
   if (q.type === 'devine' && q.etape === 'devine') return ['どっちが ', ...mot, 'と おもう？'];
@@ -327,6 +329,7 @@ export function consigneMV(q) {
 
 export function rappelMV(q) {
   if (q.theme === 'kazu') return rappelKazu(q);
+  if (q.theme === 'okane') return rappelOkane(q);
   if (q.type === 'lecture') {
     if (q.pas === 100) return [OOKI, 'きい ', MEMORI, ' 1つ ＝ ', segU(100, 'g')];
     return ['ちいさい ', MEMORI, ' 1つ ＝ ', segU(10, 'g')];
@@ -349,6 +352,7 @@ export function rappelMV(q) {
 
 export function explicationMV(q) {
   if (q.theme === 'kazu') return explicationKazu(q);
+  if (q.theme === 'okane') return explicationOkane(q);
   if (q.type === 'lecture') return [...lectureHakari(q.valeur), ' この ', nomDe(q.objets[0]), 'は ', segU(q.valeur, 'g'), '。'];
   const mot = motDe(q.theme, q.demande);
   const u = uniteDe(q.theme);
@@ -410,6 +414,7 @@ export function explicationMV(q) {
 
 export function messageErreurMV(q) {
   if (q.theme === 'kazu') return messageErreurKazu(q);
+  if (q.theme === 'okane') return messageErreurOkane(q);
   if (q.type === 'devine') {
     const regle = balanceNumerique()
       ? (q.demande === 'plus' ? [SUJI, 'が ', OOKI, 'きい ほうが ', OMO, 'い。'] : [SUJI, 'が ', CHIISA, 'さい ほうが ', KARU, 'い。'])
@@ -459,6 +464,7 @@ export function rendreMV(q, etabli) {
   scene.className = 'scene';
   etabli.append(scene);
   if (q.theme === 'kazu') rendreKazuQ(q, scene, W, H);
+  else if (q.theme === 'okane') rendreOkaneQ(q, scene, W, H);
   else if (q.type === 'devine' && q.etape === 'devine') rendreDevine(q, scene, W, H);
   else if (q.type === 'balance') rendreBalanceQ(q, scene, W, H);
   else if (q.type === 'hakari' || q.type === 'devine') rendreHakariQ(q, scene, W, H);

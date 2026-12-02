@@ -35,6 +35,10 @@ export const THEMES = [
     cle: 'kasa', titre: ['かさ'], sous: [OO_I, 'い？ ', SUKU, 'ない？'],
     icone: `<svg viewBox="0 0 32 32" ${ICONE_TRAIT} aria-hidden="true"><path d="M8 5h16l-2 23H10z"/><path d="M9.2 15h13.6" /><path d="M10 15l1 12h10l1-12z" fill="currentColor" opacity=".35" stroke="none"/></svg>`,
   },
+  {
+    cle: 'okane', titre: ['おかね'], sous: ['いくら？ たりる？'],
+    icone: `<svg viewBox="0 0 32 32" ${ICONE_TRAIT} aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M11 9l5 7 5-7M16 16v8M11.5 17.5h9M11.5 21.5h9"/></svg>`,
+  },
 ];
 
 export const ACTIVITES = [
@@ -90,6 +94,10 @@ export const ACTIVITES = [
   { n: 24, theme: 'kasa', etude: 'verre', titre: ['はかって いれよう'], sous: ['カップの ', ME, 'もりを よむ'], fr: 'べんきょう : remplir un verre doseur jusqu’à la bonne quantité', barres: 'etude-verre' },
   { n: 43, theme: 'kasa', etude: 'lecon-hanbun', titre: ['はんぶんこ'], sous: ['2つの コップに ', ONAJI, 'じだけ'], fr: 'べんきょう : partager un liquide moitié-moitié dans deux verres identiques (verser en appuyant)', barres: 'lecon-hanbun' },
   { n: 44, theme: 'kasa', etude: 'lecon-maze', titre: ['まぜて みよう'], sous: ['いろが かわる？ かさは？'], fr: 'べんきょう : mélanger deux liquides (couleurs, かさの たしざん, こい・うすい)', barres: 'lecon-maze' },
+  { n: 47, theme: 'okane', titre: ['いくら？'], sous: ['おかねを かぞえる'], fr: 'Compter des pièces (et le billet de 1000 円) : du plus grand au plus petit, en cumulant', barres: 'o-ikura' },
+  { n: 48, theme: 'okane', titre: ['どっちが たかい？'], sous: ['ねだんを くらべる'], fr: 'Comparer deux prix (plus cher, moins cher), avec l’aide chiffre par chiffre', barres: 'o-takai' },
+  { n: 49, theme: 'okane', titre: ['たりる？'], sous: ['この おかねで かえる？'], fr: 'A-t-on assez d’argent pour acheter ? (piège : beaucoup de petites pièces ne font pas beaucoup)', barres: 'o-tariru' },
+  { n: 50, theme: 'okane', titre: ['はらって みよう'], sous: ['ちょうど はらう'], fr: 'Payer le prix juste en touchant les pièces du porte-monnaie', barres: 'o-harau' },
   { n: 34, theme: 'kasa', groupe: 'culture', etude: 'lecon-gou', titre: ['ごうと しょう'], sous: ['おこめの カップ'], fr: 'ね、しっていた？ 合 et 升 : 1 合 ＝ 180 mL (le riz), 1 升 ＝ 1,8 L', barres: 'lecon-gou' },
 ];
 export const themeDe = (a) => a.theme || 'nagasa';
@@ -116,6 +124,7 @@ const NIVEAUX = {
   35: 1, 36: 1, 37: 2, 38: 2, 42: 3,
   25: 1, 14: 2, 15: 2, 29: 3, 16: 3, 17: 3, 13: 1,
   19: 1, 20: 2, 21: 2, 22: 3, 23: 3,
+  47: 1, 48: 2, 49: 2, 50: 3,
 };
 // La couleur du thème (かず bleu, ながさ vert d'eau, おもさ orange, かさ violet) : [data-matiere] dans kurabe.css.
 const colorer = (cle) => { document.querySelector('.app').dataset.matiere = cle; };
@@ -134,6 +143,11 @@ export function ordreTheme(theme) {
 export const numeroAffiche = (a) => ordreTheme(themeDe(a)).indexOf(a) + 1;
 
 /* ----- Accueil ----- */
+
+// Une pièce de yen sur une carte : centre, valeur, rayon.
+const COULEURS_YEN = { 1: ['#e7eaed', '#98a1a8'], 5: ['#e3b843', '#9c7516'], 10: ['#c97f4c', '#84502c'], 50: ['#e0e4e7', '#8f989f'], 100: ['#d2d7db', '#858e95'], 500: ['#dcc068', '#977c2e'] };
+const carteYen = (x, y, v, r) => `<circle cx="${x}" cy="${y}" r="${r}" style="fill:${COULEURS_YEN[v][0]};stroke:${COULEURS_YEN[v][1]};stroke-width:2.5"/>`
+  + `<text x="${x}" y="${y + r * 0.32}" text-anchor="middle" style="fill:#1d2427;font-size:${Math.round(r * (String(v).length > 2 ? 0.75 : 0.95))}px;font-weight:800">${v}</text>`;
 
 // Petits dessins des cartes おもさ / かさ (même cadre 256 × 64 que les barres des longueurs).
 function contenuActiviteMV(code) {
@@ -206,6 +220,21 @@ function contenuActiviteMV(code) {
       return [14, 74].map((x0) => `<rect x="${x0}" y="6" width="54" height="54" rx="4" style="fill:none;stroke:var(--o4);stroke-width:1.5"/>`
         + Array.from({ length: 100 }, (_, j) => `<circle cx="${x0 + 3.2 + (j % 10) * 5.2}" cy="${9.2 + Math.floor(j / 10) * 5.2}" r="2" style="fill:var(--o4)"/>`).join('')).join('')
         + `<text x="146" y="44" style="${texte};font-size:28px">200</text>`;
+    case 'o-ikura':
+      return `${carteYen(30, 34, 100, 26)}${carteYen(84, 36, 10, 22)}${carteYen(130, 36, 10, 22)}${carteYen(170, 38, 1, 18)}`
+        + `<text x="196" y="46" style="${texte}">？</text>`;
+    case 'o-takai':
+      return `<text x="8" y="44" style="font-size:30px">🍙</text><rect x="44" y="20" width="62" height="30" rx="6" style="fill:#fff3b0;stroke:#9c7516;stroke-width:2"/>`
+        + `<text x="75" y="42" text-anchor="middle" style="${texte};font-size:18px">120円</text>`
+        + `<text x="122" y="44" style="font-size:30px">🍬</text><rect x="158" y="20" width="56" height="30" rx="6" style="fill:#fff3b0;stroke:#9c7516;stroke-width:2"/>`
+        + `<text x="186" y="42" text-anchor="middle" style="${texte};font-size:18px">98円</text>`;
+    case 'o-tariru':
+      return `${carteYen(28, 34, 100, 24)}${carteYen(76, 36, 50, 20)}<path d="M104 34h30M126 26l8 8-8 8" style="${trait}"/>`
+        + `<text x="142" y="46" style="font-size:30px">🍞</text><text x="182" y="46" style="${texte}">？</text>`;
+    case 'o-harau':
+      return `<rect x="8" y="14" width="80" height="44" rx="10" style="fill:#c98c4a"/>${carteYen(34, 36, 100, 18)}${carteYen(64, 36, 10, 15)}`
+        + `<path d="M96 36h30M118 28l8 8-8 8" style="${trait}"/><rect x="134" y="22" width="110" height="34" rx="6" style="fill:none;stroke:var(--encre-douce);stroke-width:2.5"/>`
+        + `${carteYen(160, 39, 100, 14)}${carteYen(190, 39, 10, 12)}${carteYen(216, 39, 10, 12)}`;
     case 'monosashi':
       // Une règle en bois, un crayon posé dessus qui ne part pas de 0, et « ？ cm ».
       return '<rect x="6" y="34" width="176" height="28" rx="3" style="fill:var(--bois)"/>'

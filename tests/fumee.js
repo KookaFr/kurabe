@@ -14,7 +14,7 @@ const FORMATS = {
   galaxy: { width: 320, height: 658, isMobile: true },
   paysage: { width: 780, height: 360, isMobile: true },
 };
-const ONGLETS = 4;
+const ONGLETS = 5;
 
 function serveur() {
   const racine = path.join(__dirname, '..');

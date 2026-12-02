@@ -12,6 +12,9 @@ import { conversionMontree, elementConversion, etapeConversion, etapesConversion
 import { elementExemples, exemplesDe, phraseExemples } from './exemples.js';
 import { etapesRegle, faireRegle, messageRegle, remplirChoixRegle, rendreRegle } from './regle.js';
 import {
+  avancerAideOkane, etapesOkane, faireOkane, presqueOkane, remplirChoixOkane, resteAideOkane,
+} from './okane.js';
+import {
   brancherChoixChiffre, brancherReponseChiffres, elementChiffres, etapeChiffres, etapesChiffres, faireEtape, messageChoixChiffre,
   preparerChiffres, questionChiffres, rangGagnant,
 } from './chiffres.js';
@@ -55,6 +58,7 @@ function ajouterChiffres(q) {
   if (q.type === 'nombre') preparerChiffres(q, q.valeurs[0].cm, q.valeurs[1].cm, q.demande === 'court', niveau);
   else if (q.type === 'mesures') preparerChiffres(q, q.valeurs[0].val, q.valeurs[1].val, q.demande === 'moins', niveau);
   else if (q.theme === 'kazu' && q.type === 'comparer') preparerChiffres(q, q.valeurs[0], q.valeurs[1], q.demande === 'moins');
+  else if (q.type === 'prix') preparerChiffres(q, q.valeurs[0], q.valeurs[1], q.demande === 'moins');
 }
 
 export let debutAffichage = 0;   // le ResizeObserver ignore le changement de taille qui suit l'affichage d'une question
@@ -117,6 +121,7 @@ export function rendreQuestion() {
   rendreProgression();
   $('ecran-question').classList.toggle('q-kazu', q.theme === 'kazu');
   $('ecran-question').classList.toggle('q-regle', q.type === 'regle');
+  $('ecran-question').classList.toggle('q-okane', q.theme === 'okane');
   // Dès le départ (avant de mesurer la place des objets) : les réponses かず en liste.
   $('choix-mots').classList.toggle('choix-liste', q.theme === 'kazu' && q.type !== 'comparer' && q.type !== 'tuto');
   $('consigne').innerHTML = htmlMots(consigneAffichee(q));
@@ -144,6 +149,7 @@ export function rendreQuestion() {
 
   if (estMV(q)) {
     if (q.type === 'lecture') remplirChoixLecture(q);
+    if (q.theme === 'okane') remplirChoixOkane(q);
     rendreMV(q, etabli);
     // Lire la はかり : le bouton 🔍「目もり？」 dans le coin de la scène.
     if (q.type === 'lecture') {
@@ -384,7 +390,7 @@ export function repondre(reponse) {
 function nombreDeChoix(q) {
   if (Array.isArray(q.options)) return q.options.length;
   if (q.type === 'phrase') return 2;
-  if (['nombre', 'mesures', 'comparer'].includes(q.type) && Array.isArray(q.valeurs)) return q.valeurs.length;
+  if (['nombre', 'mesures', 'comparer', 'prix'].includes(q.type) && Array.isArray(q.valeurs)) return q.valeurs.length;
   return Array.isArray(q.objets) ? q.objets.length : 0;
 }
 
@@ -392,7 +398,8 @@ function nombreDeChoix(q) {
 function resteUneAide(q) {
   return ((q.type === 'nombre' || q.type === 'mesures' || q.theme === 'kazu') && q.aide < q.aideMax)
     || (q.type === 'libre' && !q.aligne) || (q.type === 'transvaser' && q.etape === 'avant')
-    || (q.type === 'devine' && q.etape === 'devine') || (q.type === 'regle' && q.aide < q.aideMax);
+    || (q.type === 'devine' && q.etape === 'devine') || (q.type === 'regle' && q.aide < q.aideMax)
+    || (q.theme === 'okane' && resteAideOkane(q));
 }
 
 // « おしい » n'est vrai que si la réponse était presque juste (14 pour 15, deux longueurs très proches) ;
@@ -405,6 +412,7 @@ function presque(q, reponse) {
   }
   if (q.type === 'lecture') return Math.abs(reponse - q.bonne) <= (q.pas || 10);
   if (q.type === 'regle') return Math.abs(reponse - q.bonne) <= 1;
+  if (q.theme === 'okane') return presqueOkane(q, reponse);
   const mesure = (o) => (o ? (o.cm ?? o.val ?? o.ml) : null);
   const proches = (a, b) => a > 0 && b > 0 && Math.min(a, b) / Math.max(a, b) >= 0.85;
   if (q.type === 'tehon') return proches(mesure(q.objets[reponse]), mesure(q.modele));
@@ -476,17 +484,23 @@ function donnerAide(q, debut, erreur) {
     rendreQuestion();
   }
   // La règle : 1re aide (le 0, et l'objet qui glisse jusqu'au 0), 2e aide (compter les cm) ; ensuite, un conseil.
-  let aideRegle = false;
+  let sequence = null;
   if (q.type === 'regle') {
     if (q.aide < q.aideMax) {
       q.aide += 1;
-      aideRegle = true;
+      sequence = 'regle';
     } else {
       message = messageRegle();
     }
   }
-  if (aideRegle) {
-    derouler(q, debut, 'regle');
+  // おかね : ranger et compter les pièces, comparer avec le prix (déroulés) ; la pièce à donner (はらって みよう).
+  if (q.theme === 'okane') {
+    if (avancerAideOkane(q)) sequence = 'okane';
+    else message = messageErreurMV(q);
+    rendreQuestion();
+  }
+  if (sequence) {
+    derouler(q, debut, sequence);
   } else if (etapeChiffres(q) && !q.chiffres.pret && q.chiffres.choix === null) {
     // Chiffre par chiffre : la voix et l'image avancent ensemble, morceau par morceau.
     derouler(q, debut);
@@ -507,6 +521,14 @@ function donnerAide(q, debut, erreur) {
     if (q.aligne) afficherReperesLibre(); else aligner();
   }
   majBoutonAide();
+}
+// Un conseil venu d'ailleurs (はらって みよう : trop d'argent sur le plateau) : écrit, dit, puis la question revient.
+export function conseiller(q, message) {
+  deroulement += 1;
+  libererRetour();
+  $('retour').innerHTML = htmlMots(message);
+  $('retour').classList.remove('ok');
+  parlerPuisRelancer(message, q);
 }
 // Les conseils commencent souvent par « おしい！ » : on l'enlève (il est ajouté seulement après une erreur).
 // tout : un autre préfixe prend sa place (« もう いっかい！ », « だいじょうぶ！ ») ; on retire alors aussi le premier mot
@@ -552,6 +574,7 @@ const DEROULEMENTS = {
   chiffres: { etapes: etapesChiffres, faire: faireEtape, encore: (q) => etapeChiffres(q) && q.chiffres.choix === null },
   conversion: { etapes: etapesConversion, faire: faireConversion, encore: etapeConversion },
   regle: { etapes: etapesRegle, faire: faireRegle, encore: (q, aide) => !q.resolu && q.aide === aide },
+  okane: { etapes: etapesOkane, faire: faireOkane, encore: (q, aide) => !q.resolu && q.aide === aide },
 };
 function derouler(q, prefixe = [], sorte = 'chiffres') {
   clearTimeout(minuteurRelance);

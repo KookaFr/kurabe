@@ -106,8 +106,38 @@ export const TEXTES_PERSO = [
   { cle: 'regle.omosa.moins', groupe: 'mv', defaut: '軽《かる》い ＝ 数字《すうじ》が 小《ちい》さい', fr: 'Règle rappelée : le plus léger', ja: 'きまり：軽い' },
   { cle: 'regle.kasa.plus', groupe: 'mv', defaut: '多《おお》い ＝ 数字《すうじ》が 大《おお》きい', fr: 'Règle rappelée : le plus de liquide', ja: 'きまり：多い' },
   { cle: 'regle.kasa.moins', groupe: 'mv', defaut: '少《すく》ない ＝ 数字《すうじ》が 小《ちい》さい', fr: 'Règle rappelée : le moins de liquide', ja: 'きまり：少ない' },
+
+  // ----- おかね
+  { cle: 'okane.ikura', groupe: 'okane', defaut: 'おかねは ぜんぶで いくら？', fr: 'いくら？ : la question', ja: '「いくら？」問題' },
+  { cle: 'okane.tariru', groupe: 'okane', defaut: '{もの}を かいたい。 おかねは たりる？', vars: { もの: 'パン' }, fr: 'たりる？ : la question', ja: '「たりる？」問題' },
+  { cle: 'okane.payer', groupe: 'okane', defaut: '{もの}を かおう。 ちょうど {円} はらってね。', vars: { もの: 'パン', 円: '130円' }, fr: 'はらって みよう : la question', ja: '「はらって みよう」問題' },
+  { cle: 'okane.trier', groupe: 'okane', prefixe: true, defaut: '大《おお》きい おかねから ならべよう。', fr: 'Aide : les pièces se rangent, de la plus grande à la plus petite', ja: 'ヒント：大きいお金から並べる（動く）' },
+  { cle: 'okane.compter', groupe: 'okane', prefixe: true, defaut: '大《おお》きい おかねから かぞえよう。', fr: 'Aide : on compte en cumulant (chaque pièce s’allume)', ja: 'ヒント：大きいお金から数える' },
+  { cle: 'okane.total', groupe: 'okane', prefixe: true, defaut: 'ぜんぶで {円}。', vars: { 円: '132円' }, fr: 'Aide et explication : le total', ja: 'ぜんぶで〇円' },
+  { cle: 'okane.ecritTotal', groupe: 'okane', defaut: 'ぜんぶで {円}', vars: { 円: '132円' }, fr: 'Le total écrit sous les pièces', ja: 'お金の下の合計' },
+  { cle: 'okane.encore', groupe: 'okane', defaut: 'おしい！ 大《おお》きい おかねから じゅんばんに かぞえよう。', fr: 'いくら？ : erreur après toutes les aides', ja: '「いくら？」ヒントのあとの間違い' },
+  { cle: 'okane.motteiru', groupe: 'okane', defaut: 'もって いる おかね', fr: 'たりる？ : le titre du porte-monnaie', ja: '「たりる？」持っているお金' },
+  { cle: 'okane.btnTariru', groupe: 'okane', defaut: 'たりる', fr: 'たりる？ : bouton « assez »', ja: '「たりる」ボタン' },
+  { cle: 'okane.btnTarinai', groupe: 'okane', defaut: 'たりない', fr: 'たりる？ : bouton « pas assez »', ja: '「たりない」ボタン' },
+  { cle: 'okane.comparer', groupe: 'okane', prefixe: true, defaut: 'もって いる おかねは {円}、 ねだんは {値}。 くらべよう。', vars: { 円: '160円', 値: '150円' }, fr: 'たりる？, 2e aide : deux barres, l’argent qu’on a et le prix', ja: '「たりる？」ヒント2：持っているお金と値段の棒' },
+  { cle: 'okane.barreAvoir', groupe: 'okane', defaut: 'もって いる', fr: 'たりる？ : la barre de l’argent qu’on a', ja: '棒：持っている' },
+  { cle: 'okane.barrePrix', groupe: 'okane', defaut: 'ねだん', fr: 'たりる？ : la barre du prix', ja: '棒：値段' },
+  { cle: 'okane.assez', groupe: 'okane', defaut: 'もって いる おかねは {円}。 {値}より おおいから たりる。 おつりは {差}。', vars: { 円: '160円', 値: '150円', 差: '10円' }, fr: 'たりる？ : explication (assez)', ja: '「たりる？」説明：たりる' },
+  { cle: 'okane.chodo', groupe: 'okane', defaut: 'もって いる おかねは {円}。 ちょうど {値}だから たりる。 おつりは なし。', vars: { 円: '150円', 値: '150円' }, fr: 'たりる？ : explication (juste assez)', ja: '「たりる？」説明：ちょうど' },
+  { cle: 'okane.pasAssez', groupe: 'okane', defaut: 'もって いる おかねは {円}。 {値}より すくないから たりない。 あと {差} いるね。', vars: { 円: '80円', 値: '100円', 差: '20円' }, fr: 'たりる？ : explication (pas assez)', ja: '「たりる？」説明：たりない' },
+  { cle: 'okane.tariruEncore', groupe: 'okane', defaut: 'おしい！ もって いる おかねと ねだんを くらべよう。', fr: 'たりる？ : erreur après toutes les aides', ja: '「たりる？」ヒントのあとの間違い' },
+  { cle: 'okane.plateau', groupe: 'okane', defaut: 'だした おかね： {円}', vars: { 円: '110円' }, fr: 'はらって みよう : le plateau et son total', ja: '出したお金（合計）' },
+  { cle: 'okane.saifu', groupe: 'okane', defaut: 'さいふ（さわって だす）', fr: 'はらって みよう : le porte-monnaie', ja: 'さいふ（さわって出す）' },
+  { cle: 'okane.donner', groupe: 'okane', prefixe: true, defaut: '{円}を だそう。', vars: { 円: '100円' }, fr: 'はらって みよう, aide : la pièce à donner (elle s’allume)', ja: 'ヒント：出すお金（光る）' },
+  { cle: 'okane.reprendre', groupe: 'okane', prefixe: true, defaut: '{円}を さいふに もどそう。', vars: { 円: '10円' }, fr: 'はらって みよう, aide : la pièce à reprendre', ja: 'ヒント：もどすお金' },
+  { cle: 'okane.payerAide', groupe: 'okane', prefixe: true, defaut: '大《おお》きい おかねから だそう。', fr: 'はらって みよう : aide générale', ja: 'ヒント：大きいお金から出す' },
+  { cle: 'okane.trop', groupe: 'okane', prefixe: true, defaut: '{円}。 {値}より おおいよ。 さわって もどそう。', vars: { 円: '150円', 値: '130円' }, fr: 'はらって みよう : trop donné', ja: '出しすぎ' },
+  { cle: 'okane.paye', groupe: 'okane', defaut: 'ぜんぶで {円}。 ちょうど はらえたね。', vars: { 円: '130円' }, fr: 'はらって みよう : réussi', ja: 'ちょうど払えた' },
+  { cle: 'okane.rappelIkura', groupe: 'okane', defaut: '大《おお》きい おかねから かぞえる', fr: 'Règle rappelée : compter l’argent', ja: 'きまり：大きいお金から数える' },
+  { cle: 'okane.rappelTariru', groupe: 'okane', defaut: 'おかねが ねだんより おおいか おなじ ＝ たりる', fr: 'Règle rappelée : assez d’argent', ja: 'きまり：たりる' },
+  { cle: 'okane.rappelPayer', groupe: 'okane', defaut: '大《おお》きい おかねから だす', fr: 'Règle rappelée : payer', ja: 'きまり：大きいお金から出す' },
 ];
-export const GROUPES_TEXTES = ['general', 'kazu', 'nagasa', 'mv'];
+export const GROUPES_TEXTES = ['general', 'kazu', 'nagasa', 'mv', 'okane'];
 const PAR_CLE = Object.fromEntries(TEXTES_PERSO.map((d) => [d.cle, d]));
 
 /* ----- Stockage ----- */
@@ -138,8 +168,8 @@ export function toutRetablir() {
 
 /* ----- Du texte écrit par l'adulte aux segments de l'appli ----- */
 
-const UNITES = { kg: 'kg', mL: 'ml', cm: 'cm', g: 'g', L: 'l', m: 'm' };
-const MOTIF = /\{([^}]+)\}|｜([^《｜]+)《([^》]+)》|([\u3400-\u9FFF々〆]+)《([^》]+)》|(\d+(?:\.\d+)?)[ \u00a0]?(kg|mL|cm|g|L|m)(?![A-Za-z])/g;
+const UNITES = { kg: 'kg', mL: 'ml', cm: 'cm', g: 'g', L: 'l', m: 'm', 円: 'yen' };
+const MOTIF = /\{([^}]+)\}|｜([^《｜]+)《([^》]+)》|([\u3400-\u9FFF々〆]+)《([^》]+)》|(\d+(?:\.\d+)?)[ \u00a0]?(kg|mL|cm|g|L|m|円)(?![A-Za-z])/g;
 
 // Dans un groupe à furigana (｜大きな 木《おおきな き》), l'espace devient insécable : htmlMots coupe aux espaces.
 const insecable = (s) => s.replace(/[ \u3000]/g, '\u00a0');

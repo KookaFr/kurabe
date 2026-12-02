@@ -11,6 +11,7 @@ import { $, aleatoire, choisir, entier, melanger } from '../outils.js';
 import { photos, urlPhoto } from '../photos.js';
 import { genererQuestionKazu } from './kazu.js';
 import { consigneRegle, explicationRegle, genererRegle, rappelRegle } from './regle.js';
+import { genererQuestionOkane } from './okane.js';
 import { consigneMV, estMV, explicationMV, genererQuestionMV, rappelMV } from './mv.js';
 import { courante, majBoutonAide, rendreQuestion, repondre } from './session.js';
 import { reglages } from '../reglages.js';
@@ -119,6 +120,7 @@ const indexMin = (objets) => objets.reduce((m, o, i) => (o.cm < objets[m].cm ? i
 export function genererQuestion(niveau, derniere, i = 0, n = 6) {
   if ((niveau >= 35 && niveau <= 38) || niveau === 42) return genererQuestionKazu(niveau, derniere, i, n);
   if (niveau === 46) return genererRegle(niveau, derniere, i, n);
+  if (niveau >= 47 && niveau <= 50) return genererQuestionOkane(niveau, derniere, i, n);
   if (niveau >= 13) return genererQuestionMV(niveau, derniere, i, n);
   const base = { niveau, essais: new Set(), resolu: false, indices: false };
 

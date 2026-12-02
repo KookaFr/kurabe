@@ -12,15 +12,18 @@ export const K = (k, y) => ({ k, y });
 export const V = (d, s) => ({ d, s });
 
 // Symbole d'unité, avec sa lecture en petit au-dessus (comme des furigana) : g → グラム.
-const LECTURES_UNITES = { g: 'グラム', kg: 'キログラム', ml: 'ミリリットル', l: 'リットル', cm: 'センチ', m: 'メートル' };
-const SYMBOLES_UNITES = { g: 'g', kg: 'kg', ml: 'mL', l: 'L', cm: 'cm', m: 'm' };
+const LECTURES_UNITES = { g: 'グラム', kg: 'キログラム', ml: 'ミリリットル', l: 'リットル', cm: 'センチ', m: 'メートル', yen: 'えん' };
+const SYMBOLES_UNITES = { g: 'g', kg: 'kg', ml: 'mL', l: 'L', cm: 'cm', m: 'm', yen: '円' };
 export function uniteHtml(u) {
+  // 円 : un kanji (avec えん au-dessus) ; en mode hiragana, « えん ».
+  if (u === 'yen') return reglages.ecriture === 'kanji' ? '<ruby>円<rt>えん</rt></ruby>' : 'えん';
   const sym = SYMBOLES_UNITES[u] || u;
   if (reglages.lireUnites === false || !LECTURES_UNITES[u]) return echapper(sym);
   // Sans espace dans la balise : htmlMots() coupe le texte aux espaces.
   return `<ruby>${echapper(sym)}<rt>${LECTURES_UNITES[u]}</rt></ruby>`;
 }
-export const nombreUnite = (x, u) => `${echapper(String(x))}\u00a0${uniteHtml(u)}`;
+// (120円 : pas d'espace avant 円, comme on l'écrit en japonais.)
+export const nombreUnite = (x, u) => `${echapper(String(x))}${u === 'yen' ? '' : '\u00a0'}${uniteHtml(u)}`;
 // Le nombre avec sa lecture en hiragana au-dessus (comme グラム au-dessus de g) : 140 mL → ひゃくよんじゅう ミリリットル.
 // (Sans espace dans la balise : htmlMots() coupe le texte aux espaces.)
 const nombreLuUnite = (x, u) => `<ruby>${echapper(String(x))}<rt>${yomiNombre(x).replace(/\s/g, '')}</rt></ruby>\u00a0${uniteHtml(u)}`;
@@ -114,7 +117,7 @@ export const PHRASES = {
 
 // Nombre + unité : affiché « 10 g » (avec グラム en petit au-dessus), lu « 10グラム ».
 
-const segUnite = (x, u) => ({ x, u, d: `${x}\u00a0${SYMBOLES_UNITES[u]}`, s: `${x}${LECTURES_UNITES[u]}` });
+const segUnite = (x, u) => ({ x, u, d: `${x}${u === 'yen' ? '' : '\u00a0'}${SYMBOLES_UNITES[u]}`, s: `${x}${LECTURES_UNITES[u]}` });
 export const segValeur = (v) => (v.u ? segUnite(v.x, v.u) : V(v.affichage, v.lecture));
 // Pareil, avec la lecture du nombre en hiragana au-dessus (énoncés « 140 mL と 110 mL、 どっちが おおい？ »).
 export const segValeurLue = (v) => (v.u && Number.isInteger(v.x) ? { ...segUnite(v.x, v.u), lu: true } : segValeur(v));

@@ -131,6 +131,17 @@ Comme pour les longueurs, chaque bonne réponse est suivie d'une preuve (masses 
 
 Les unités ont leur lecture en petit au-dessus, comme des furigana : グラム sur g, キログラム sur kg, ミリリットル sur mL, リットル sur L, センチ sur cm, メートル sur m (réglable dans l'espace parents).
 
+## おかね / L'argent
+
+L'argent de tous les jours, pour faire ses courses seul. Les pièces (1, 5, 10, 50, 100, 500 円) et le billet de 1000 円 sont dessinés simplement, avec leur valeur écrite en grand, leur couleur et le trou des 5 et 50 円, à leur taille réelle les unes par rapport aux autres (1 円 : 20 mm … 500 円 : 26,5 mm). 円 s'écrit en kanji avec えん au-dessus (en hiragana : えん).
+
+1. いくら？: des pièces (d'abord des 10 et des 1 円 rangés, puis en vrac avec des 100, puis avec des 5, 50, 500 円 et le billet de 1000 円) ; trois réponses, dont souvent le nombre de pièces (l'erreur la plus fréquente : compter les pièces au lieu de leur valeur). Aides, la voix collée à l'image : 1re « 大きい おかねから ならべよう。 » (les pièces glissent et se rangent par valeur, du plus grand au plus petit, « 3まい » au-dessus de chaque groupe), « 100円が 1まい、 10円が 3まい… » ; 2e « 大きい おかねから かぞえよう。 » : chaque pièce s'allume à son tour et le total grandit dessous (100、 110、 120、 121…, au rythme de la voix), « ぜんぶで 132円。 ».
+2. どっちが たかい？: deux choses (おにぎり, パン, ケーキ…) avec leur étiquette de prix ; どっちが たかい？ (ou やすい？ si « court » est permis). Pièges : 98 円 / 105 円 (« 9 est plus grand que 1 »). L'aide compare les deux prix chiffre par chiffre, comme pour les cm. Règle : « たかい ＝ 数字が 大きい ».
+3. たりる？: l'argent qu'on a (« もって いる おかね ») et une chose à acheter ; 「たりる」 ou 「たりない」. Piège : beaucoup de petites pièces (8 × 10 円) qui ne suffisent pas, ou une seule grosse pièce (500 円) qui suffit. 1re aide : ranger et compter son argent ; 2e : deux barres à la même échelle, l'argent qu'on a et le prix. L'explication parle de おつり (« おつりは 10円 ») ou de ce qui manque (« あと 20円 いるね »).
+4. はらって みよう: payer le prix juste. On touche une pièce du porte-monnaie (さいふ) : elle glisse sur le plateau, et la voix dit le total (« 110円 ») ; on la retouche pour la reprendre. Trop donné : « 150円。 130円より おおいよ。 さわって もどそう。 ». わからない dit quelle pièce donner, du plus grand au plus petit (« 100円を だそう。 », la pièce s'allume en orange), ou laquelle reprendre si l'on s'est engagé dans une impasse. Réussi quand le plateau fait exactement le prix.
+
+Les textes de ces aides sont modifiables (groupe « おかね » de l'espace parents).
+
 ## 「目もりって なに？」 / Les graduations expliquées
 
 Une carte illustrée, lue à voix haute, en 4 étapes : une はかり (ou une カップ) agrandie ; 1. les traits sont les 目もり ; 2. les grands 目もり portent des nombres ; 3. les petits 目もり, comptés un par un à partir de 100 (110, 120, 130) ; 4. une lecture complète (l'aiguille ou l'eau arrive sur 130 : « 100と、 ちいさい 目もり 3つ »). On l'ouvre par le bouton 🔍「目もり？」 dans le coin de la scène (はかりを よもう, はかりの よみかた, はかって みよう, はかって いれよう), en touchant le mot 目もり (souligné, avec un « ? ») dans une consigne ou une aide, et elle s'ouvre toute seule la première fois qu'on lance 「はかりを よもう」 ou 「はかって いれよう」.
@@ -194,6 +205,7 @@ Pas d'outil de construction : `index.html` charge `src/app.js` comme module ES, 
 - `src/accueil.js` : onglets, liste des activités et leurs cartes.
 - `src/questions/session.js` : une série de questions (affichage, réponses, aides, « わからない », question suivante).
 - `src/questions/longueurs.js`, `src/questions/mv.js` (おもさ・かさ), `src/questions/kazu.js` : génération, phrases et rendu des questions de chaque onglet.
+- `src/questions/okane.js` : l'onglet おかね (pièces dessinées, いくら？, どっちが たかい？, たりる？, はらって みよう).
 - `src/questions/regle.js` : « ものさしで はかろう » (la règle en bois, l'objet posé dessus, les aides qui le font glisser au 0 et comptent les cm).
 - `src/etude/etude.js`, `src/etude/ruban.js`, `src/etude/verre.js` : べんきょう (le ruban sur la règle, le verre doseur).
 - `src/lecons/moteur.js` : les leçons guidées (étapes, pièces à poser ou enlever, réserve, vérification) ; `etapes-kazu.js`, `etapes-masses.js`, `etapes-culture.js`, `versement.js` : les étapes de chaque leçon.

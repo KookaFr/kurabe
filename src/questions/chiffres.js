@@ -19,6 +19,9 @@ const PLACES = ['u', 'd', 'c', 'm'];
 // Le choix d'un chiffre est traité par la série de questions (session.js), qui se branche ici.
 let surChoix = () => {};
 export const brancherChoixChiffre = (fn) => { surChoix = fn; };
+// Après le choix du chiffre, chaque nombre du tableau se touche pour répondre à la question elle-même.
+let surReponse = () => {};
+export const brancherReponseChiffres = (fn) => { surReponse = fn; };
 
 // Deux entiers d'au moins 10, différents, avec autant de chiffres : l'aide s'ajoute en premier.
 // petit : la question demande le plus petit (みじかい, かるい, すくない, 小さい).
@@ -126,6 +129,25 @@ export function elementChiffres(q, { unite = '', W = 320, H = 260, etroit = fals
   for (let k = 0; k < n; k++) cellule(`keta-milieu${k === c.col ? ' colonne' : ''}`, k < c.col ? '＝' : '');
   finRangee('keta-vide');
   rangee(1);
+  // Le chiffre est choisi : chaque nombre devient un grand bouton (toute sa rangée), pour répondre
+  // « どっちが みじかい？ » ici même, sans chercher les nombres plus haut.
+  if (choisi) {
+    // Toutes les cases à une place fixe : les boutons peuvent alors se poser par-dessus (sinon la grille les évite).
+    const colonnes = n + (unite ? 1 : 0);
+    [...grille.children].forEach((x, i) => {
+      x.style.gridRow = String(Math.floor(i / colonnes) + 1);
+      x.style.gridColumn = String((i % colonnes) + 1);
+    });
+    [0, 1].forEach((r) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `keta-rangee rang-${r}`;
+      b.style.gridRow = String(r === 0 ? 2 : 4);
+      b.setAttribute('aria-label', `${r === 0 ? c.a : c.b}${unite}`);
+      activable(b, () => surReponse(r));
+      grille.append(b);
+    });
+  }
   el.append(grille);
 
   // Après une erreur : la suite des nombres, le plus grand vient après.

@@ -9,7 +9,7 @@ import { tp } from '../textes-perso.js';
 import { $, echapper } from '../outils.js';
 import { aideKazu, exempleDe } from './kazu.js';
 import {
-  brancherChoixChiffre, elementChiffres, etapeChiffres, messageChiffres, messageChoixChiffre, preparerChiffres, rangGagnant,
+  brancherChoixChiffre, brancherReponseChiffres, elementChiffres, etapeChiffres, messageChiffres, messageChoixChiffre, preparerChiffres, rangGagnant,
 } from './chiffres.js';
 import {
   afficherPreuve, afficherReperes, afficherReperesLibre, aligner, consigneDe, creerLigne, dimensionner,
@@ -448,6 +448,10 @@ function montrerChiffre(q, r, sansSavoir = false) {
 brancherChoixChiffre((r) => {
   const q = courante();
   if (etapeChiffres(q) && q.chiffres.choix === null) montrerChiffre(q, r);
+});
+brancherReponseChiffres((r) => {
+  const q = courante();
+  if (etapeChiffres(q) && q.chiffres.choix !== null) repondre(r);
 });
 
 /* ----- わからない -----

@@ -9,8 +9,8 @@ import { tp } from '../textes-perso.js';
 import { $, echapper } from '../outils.js';
 import { aideKazu, exempleDe } from './kazu.js';
 import {
-  avancerColonne, brancherChoixChiffre, brancherReponseChiffres, elementChiffres, enRoute, etapeChiffres, messageChiffres, messageChoixChiffre,
-  montrerEgal, partiesChiffres, preparerChiffres, questionChiffres, rangGagnant,
+  brancherChoixChiffre, brancherReponseChiffres, elementChiffres, etapeChiffres, etapesChiffres, faireEtape, messageChoixChiffre,
+  preparerChiffres, questionChiffres, rangGagnant,
 } from './chiffres.js';
 import {
   afficherPreuve, afficherReperes, afficherReperesLibre, aligner, consigneDe, creerLigne, dimensionner,
@@ -53,8 +53,10 @@ function ajouterChiffres(q) {
 }
 
 export let debutAffichage = 0;   // le ResizeObserver ignore le changement de taille qui suit l'affichage d'une question
+const libererRetour = () => { $('retour').style.minHeight = ''; };
 function afficherQuestion() {
   const q = courante();
+  libererRetour();
   debutAffichage = performance.now();
   $('retour').textContent = '';
   $('retour').classList.remove('ok');
@@ -335,6 +337,7 @@ function presque(q, reponse) {
 
 // Question résolue (trouvée, ou montrée après « わからない ») : explication, règle, preuve, つぎへ.
 function resoudre(q, message, trouve) {
+  libererRetour();
   q.resolu = true;
   q.preuve = true;
   q.montree = !trouve;
@@ -380,20 +383,25 @@ function donnerAide(q, debut, erreur) {
   }
   if (q.theme === 'kazu' && q.aide < q.aideMax) {
     q.aide += 1;
-    message = etapeChiffres(q) ? messageChiffres(q) : aideKazu(q);
+    message = etapeChiffres(q) ? [] : aideKazu(q);
     rendreQuestion();
   } else if ((q.type === 'nombre' || q.type === 'mesures') && q.aide < q.aideMax) {
     q.aide += 1;
-    message = etapeChiffres(q) ? messageChiffres(q) : messageAide(q);
+    message = etapeChiffres(q) ? [] : messageAide(q);
     rendreQuestion();
   } else if (q.type === 'devine' || q.type === 'transvaser') {
     rendreQuestion();
   }
-  message = [...debut, ...sansOshii(message, debut.length > 0)];
-  $('retour').innerHTML = htmlMots(message);
-  $('retour').classList.remove('ok');
-  // Chiffre par chiffre, premières colonnes égales : la voix dit « 4と 4。 同じ だね。 », puis on avance.
-  if (enRoute(q)) parlerPuisAvancer(message, q); else parlerPuisRelancer(message, q);
+  if (etapeChiffres(q) && !q.chiffres.pret && q.chiffres.choix === null) {
+    // Chiffre par chiffre : la voix et l'image avancent ensemble, morceau par morceau.
+    derouler(q, debut);
+  } else {
+    libererRetour();
+    message = [...debut, ...sansOshii(message, debut.length > 0)];
+    $('retour').innerHTML = htmlMots(message);
+    $('retour').classList.remove('ok');
+    parlerPuisRelancer(message, q);
+  }
   rendreApresReponse(erreur);
   if (q.type === 'libre') {
     if (q.aligne) afficherReperesLibre(); else aligner();
@@ -433,41 +441,63 @@ function parlerPuisRelancer(message, q) {
   numero = paroles;
 }
 
-/* ----- Comparer chiffre par chiffre : une colonne après l'autre, de gauche à droite -----
-   Quand la voix a fini (« 4と 4。 同じ だね。 », le ＝ apparaît), on attend un peu, puis la flèche et la bande
-   glissent vers la colonne suivante. Sans voix, ou si la voix ne signale pas sa fin, un minuteur prend le relais. */
-function parlerPuisAvancer(message, q) {
+/* ----- Comparer chiffre par chiffre : la voix collée à l'image -----
+   Chaque morceau (etapesChiffres) commence par son geste — la flèche glisse, les chiffres battent, le ＝
+   apparaît — et la voix le dit en même temps ; le texte s'écrit au fil de la voix. Le morceau suivant part
+   quand la voix a fini (ou, si elle ne le signale pas, après un temps de secours). Toucher un chiffre,
+   わからない ou la bonne réponse arrêtent le déroulement. */
+let deroulement = 0;
+function derouler(q, prefixe = []) {
   clearTimeout(minuteurRelance);
-  const vue = q.chiffres.vue;
-  const encore = () => q === courante() && ecranActuel === 'question' && q.chiffres.vue === vue && enRoute(q);
-  // Une étape qui ne finit pas (voix muette, fin non signalée) : un minuteur prend le relais.
-  const secours = (m, fn) => {
-    let fait = false;
-    const t = setTimeout(() => { fait = true; fn(); }, Math.max(2500, lecture(m).length * 230) + 1500);
-    return () => { if (!fait) { fait = true; clearTimeout(t); fn(); } };
-  };
-  // Le début de l'étape peut porter le préfixe « だいじょうぶ！ » / « もう いっかい！ » : on le garde dans la 1re partie.
-  const [, egal] = partiesChiffres(q);
-  const avant = message.slice(0, message.length - egal.length);
-  const avancer = () => setTimeout(() => {
-    if (!encore() || !avancerColonne(q)) return;
-    rendreQuestion();
-    const m = messageChiffres(q);
-    $('retour').innerHTML = htmlMots(m);
+  const etapes = etapesChiffres(q);
+  const numero = ++deroulement;
+  let texte = [];
+  // La place du texte est réservée dès le début (le plus long des morceaux d'une même colonne) : le texte
+  // qui s'allonge ne change pas la taille de l'établi, qui sinon se redessinerait et couperait les gestes.
+  const retour = $('retour');
+  const groupes = [];
+  etapes.forEach((e, i) => {
+    if (e.nouveau || !groupes.length) groupes.push([]);
+    groupes[groupes.length - 1].push(...(i === 0 ? [...prefixe, ...e.dire] : e.dire));
+  });
+  let haut = 0;
+  groupes.forEach((g) => {
+    retour.innerHTML = htmlMots(g);
+    haut = Math.max(haut, retour.offsetHeight);
+  });
+  retour.style.minHeight = `${haut}px`;
+  const encore = () => numero === deroulement && q === courante() && ecranActuel === 'question'
+    && etapeChiffres(q) && q.chiffres.choix === null;
+  const morceau = (i) => {
+    if (!encore() || i >= etapes.length) return;
+    const e = etapes[i];
+    if (faireEtape(q, e)) rendreQuestion();
+    const dire = i === 0 ? [...prefixe, ...e.dire] : e.dire;
+    texte = e.nouveau && i > 0 ? [...dire] : [...texte, ...dire];
+    $('retour').innerHTML = htmlMots(texte);
     $('retour').classList.remove('ok');
-    if (enRoute(q)) parlerPuisAvancer(m, q); else parlerPuisRelancer(m, q);
-  }, 900);
-  const direEgal = () => {
-    if (!encore()) return;
-    montrerEgal(q);
-    parler(egal, secours(egal, avancer));
+    // Le dernier morceau (« どっちが 大きい？ ») : la question sur les chiffres revient si personne ne répond.
+    if (i === etapes.length - 1) {
+      parlerPuisRelancer(dire, q);
+      return;
+    }
+    let fait = false;
+    const suite = () => {
+      if (fait) return;
+      fait = true;
+      clearTimeout(secours);
+      setTimeout(() => morceau(i + 1), 250);
+    };
+    const secours = setTimeout(suite, Math.max(1800, lecture(dire).length * 230) + 1200);
+    parler(dire, suite);
   };
-  parler(avant, secours(avant, direEgal));
+  morceau(0);
 }
 
 /* ----- Comparer chiffre par chiffre : on a touché un chiffre (ou わからない) -----
    Le message conclut (« 7の ほうが 大きい。 だから 73の ほうが 大きい かず。 ») et la question revient. */
 function montrerChiffre(q, r, sansSavoir = false) {
+  libererRetour();
   const c = q.chiffres;
   c.choix = r;
   c.juste = !sansSavoir && r === rangGagnant(c);

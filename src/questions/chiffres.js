@@ -3,10 +3,10 @@
    C'est la 1re aide (après une erreur ou わからない) de « cm で くらべる », « g で くらべる »,
    « mL で くらべる » et « どっちが 大きい？ » (かず), quand les deux nombres ont la même taille :
    - les deux nombres l'un sous l'autre, chiffre sous chiffre (couleurs des rangs : 100, 10, ばら) ;
-   - on part toujours de la gauche : la flèche ▼ et la bande jaune sont sur la 1re colonne ; si les deux chiffres
-     sont égaux, la voix dit « 4と 4。 », ＝ apparaît avec « 同じ だね。 », puis flèche et bande glissent vers la colonne
-     suivante (« 同じ だから、 つぎの 数字を くらべよう。 ») — une colonne à la fois, au rythme de la voix ;
-   - à la 1re colonne différente : « 5と 8、 どっちが 大きい？ », on touche un chiffre ;
+   - on part toujours de la gauche, et la voix est collée à l'image (voir etapesChiffres) : flèche et bande
+     sur le 1er chiffre, « 4と 4。 » (les chiffres battent), « 同じ だね。 » (＝ apparaît), « つぎの 数字を
+     くらべよう。 » (flèche et bande glissent pendant la phrase) — une colonne à la fois ;
+   - au 1er chiffre différent : « 5と 8。 どっちが 大きい？ » ; les chiffres se touchent alors ;
    - ensuite : « 7の ほうが 大きい。 だから 73の ほうが 大きい かず。 », et la question revient ;
    - si l'on se trompe (ou わからない) : une ligne 0 → 9 montre que 7 vient après 3.
    Les chiffres à droite de la colonne qui décide restent pâles : ils ne comptent plus.
@@ -35,7 +35,8 @@ export function preparerChiffres(q, a, b, petit) {
   let col = 0;
   while (sa[col] === sb[col]) col += 1;
   // vue : la colonne montrée (on part de 0 et on avance jusqu'à col, la 1re colonne différente).
-  q.chiffres = { a: sa, b: sb, petit, col, vue: 0, choix: null, juste: null, montre: false, glisse: false };
+  // pret : les chiffres se touchent (après « どっちが 大きい？ ») ; egalVu : la colonne dont le ＝ est apparu.
+  q.chiffres = { a: sa, b: sb, petit, col, vue: 0, choix: null, juste: null, montre: false, glisse: false, pret: false, egalVu: -1 };
   q.aideMax += 1;
 }
 
@@ -53,45 +54,58 @@ export function rangGagnant(c) {
 
 // La colonne montrée ; une fois le chiffre choisi, c'est celle qui décide.
 const vueDe = (c) => (c.choix !== null ? c.col : Math.min(c.vue ?? c.col, c.col));
-// On montre encore des colonnes égales (le chiffre ne se touche pas encore).
-export const enRoute = (q) => etapeChiffres(q) && q.chiffres.choix === null && vueDe(q.chiffres) < q.chiffres.col;
+const paire = (c, k) => tp('keta.paire', { あ: Number(c.a[k]), い: Number(c.b[k]) });
 
-export const questionChiffres = (q) => {
-  const [x, y] = chiffresDe(q.chiffres);
-  return tp('keta.question', { あ: x, い: y, 大小: mot(q.chiffres.petit) });
-};
+// La question sur les deux chiffres qui décident : « 2と 7。 どっちが 大きい？ » (aussi pour la relance).
+export const questionChiffres = (q) => [...paire(q.chiffres, q.chiffres.col), ...tp('keta.question', { 大小: mot(q.chiffres.petit) })];
 
-// Ce que dit chaque étape : 「左の 数字から くらべよう。 4と 4。 同じ だね。」 puis
-// 「同じ だから、 つぎの 数字を くらべよう。 5と 8、 どっちが 小さい？」.
-export function messageChiffres(q) {
+/* La voix collée à l'image : chaque morceau de phrase a son geste, fait au moment où il commence.
+   « 左の 数字から くらべよう。 »        la flèche et la bande sont sur le 1er chiffre
+   « 4と 4。 »                           les deux chiffres battent, l'un après l'autre
+   « 同じ だね。 »                       le ＝ apparaît
+   « 同じ だから、 つぎの 数字を くらべよう。 »  flèche et bande glissent vers la droite pendant la phrase
+   … jusqu'au chiffre qui décide :
+   « 2と 7。 »                           les deux chiffres battent
+   « どっちが 大きい？ »                 les deux chiffres deviennent des boutons
+   nouveau : le texte affiché repart à zéro (une colonne à la fois à l'écran). */
+export function etapesChiffres(q) {
   const c = q.chiffres;
-  const v = vueDe(c);
-  const debut = v === 0 ? tp('keta.debut') : tp('keta.suivant');
-  if (v < c.col) return partiesChiffres(q).flat();
-  return [...debut, ...questionChiffres(q)];
-}
-// Une colonne égale se dit en deux temps : « …4と 4。 » puis, quand ＝ apparaît, « 同じ だね。 ».
-export function partiesChiffres(q) {
-  const c = q.chiffres;
-  const v = vueDe(c);
-  const debut = v === 0 ? tp('keta.debut') : tp('keta.suivant');
-  return [[...debut, ...tp('keta.paire', { あ: Number(c.a[v]), い: Number(c.b[v]) })], tp('keta.egal')];
-}
-// Le ＝ de la colonne regardée est apparu (la voix a dit « 同じ »).
-export function montrerEgal(q) {
-  const c = q.chiffres;
-  c.egalVu = vueDe(c);
-  const cel = document.querySelector(`.keta-milieu[data-colonne="${c.egalVu}"]`);
-  if (cel) cel.classList.add('apparait');
+  const etapes = [{ dire: tp('keta.debut'), faire: null, nouveau: true }];
+  for (let k = 0; k < c.col; k++) {
+    etapes.push({ dire: paire(c, k), faire: 'battre', vue: k });
+    etapes.push({ dire: tp('keta.egal'), faire: 'egal', vue: k });
+    etapes.push({ dire: tp('keta.suivant'), faire: 'glisser', vue: k + 1, nouveau: true });
+  }
+  etapes.push({ dire: paire(c, c.col), faire: 'battre', vue: c.col });
+  etapes.push({ dire: tp('keta.question', { 大小: mot(c.petit) }), faire: 'pret', vue: c.col });
+  return etapes;
 }
 
-// Passer à la colonne suivante (après la voix). Renvoie false s'il n'y a plus rien à montrer.
-export function avancerColonne(q) {
+// Faire le geste d'une étape. Renvoie true s'il faut redessiner le tableau (glisser, chiffres touchables).
+export function faireEtape(q, e) {
   const c = q.chiffres;
-  if (!enRoute(q)) return false;
-  c.vue = vueDe(c) + 1;
-  c.glisse = true;
-  return true;
+  if (e.faire === 'glisser') {
+    c.vue = e.vue;
+    c.glisse = true;
+    return true;
+  }
+  if (e.faire === 'pret') {
+    c.pret = true;
+    return true;
+  }
+  if (e.faire === 'egal') {
+    c.egalVu = e.vue;
+    const cel = document.querySelector(`.keta-milieu[data-colonne="${e.vue}"]`);
+    if (cel) cel.classList.add('apparait');
+  }
+  if (e.faire === 'battre') {
+    document.querySelectorAll(`.keta-chiffre[data-colonne="${e.vue}"]`).forEach((x) => {
+      x.classList.remove('bat');
+      void x.offsetWidth;
+      x.classList.add('bat');
+    });
+  }
+  return false;
 }
 
 export function messageChoixChiffre(q) {
@@ -160,16 +174,18 @@ export function elementChiffres(q, { unite = '', W = 320, H = 260, etroit = fals
       const etat = k < vue ? 'egal' : k === vue ? 'colonne' : vue < c.col ? 'attente' : 'pale';
       const classes = ['keta-chiffre', place, etat, `rang-${r}`];
       if (r === g && k === c.col) classes.push('gagne');
-      if (k === c.col && vue === c.col && !choisi) {
+      if (k === c.col && vue === c.col && c.pret && !choisi) {
         const bouton = document.createElement('button');
         bouton.type = 'button';
         bouton.className = [...classes, 'actif'].join(' ');
         bouton.textContent = nombre[k];
         bouton.setAttribute('aria-label', `${nombre[k]}`);
         activable(bouton, () => surChoix(r));
+        bouton.dataset.colonne = String(k);
         poser(bouton, rangee, k + 1);
       } else {
         const s = cellule(classes.join(' '), nombre[k], rangee, k + 1);
+        s.dataset.colonne = String(k);
         if (k === c.col && r === c.choix && !c.montre) s.classList.add(c.juste ? 'bien' : 'rate');
       }
     }
@@ -179,7 +195,7 @@ export function elementChiffres(q, { unite = '', W = 320, H = 260, etroit = fals
   // Entre les deux nombres : ＝ sous les chiffres égaux déjà comparés ; il apparaît quand la voix le dit.
   for (let k = 0; k < n; k++) {
     if (k > vue || (k === vue && vue === c.col)) continue;
-    // La colonne regardée : le ＝ attend que la voix dise « 4と 4 », puis il apparaît (montrerEgal).
+    // La colonne regardée : le ＝ attend que la voix dise « 同じ », puis il apparaît (faireEtape).
     const attend = k === vue && c.egalVu !== vue;
     const cel = cellule(`keta-milieu${attend ? ' cache' : ''}`, '＝', 3, k + 1);
     cel.dataset.colonne = String(k);

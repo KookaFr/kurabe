@@ -2447,14 +2447,18 @@ aide-memori::before { content: ""; position: absolute; left: -4px; right: -4px; 
 .keta-fleche.glisse, .keta-bande.glisse { animation: keta-glisse .7s ease-out both; }
 @keyframes keta-glisse { from { transform: translateX(calc(-1 * var(--t))); } to { transform: none; } }
 .keta-chiffre.attente { opacity: .5; }
+/* Les deux chiffres qu'on dit (« 4と 4 ») battent, celui du haut puis celui du bas. */
+.keta-chiffre.bat { animation: keta-bat .5s ease-in-out both; }
+.keta-chiffre.bat.rang-1 { animation-delay: .45s; }
+@keyframes keta-bat { 50% { transform: scale(1.22); color: var(--action); } }
 /* Le ＝ de la colonne qu'on vient de comparer : il apparaît pendant que la voix dit « 同じ ». */
 .keta-milieu.cache { visibility: hidden; }
 .keta-milieu.apparait { visibility: visible; color: var(--bon); animation: keta-apparait .45s ease-out both; }
 .keta-milieu.apparait::before { content: ""; position: absolute; inset: 8% 14%; border-radius: 10px; background: var(--bon-fond); z-index: -1; }
 .keta-milieu { position: relative; }
 @keyframes keta-apparait { from { transform: scale(0); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .keta .glisse, .keta .apparait { animation: none; } }
-html[data-motion="reduce"] .keta .glisse, html[data-motion="reduce"] .keta .apparait { animation: none; }
+@media (prefers-reduced-motion: reduce) { .keta .glisse, .keta .apparait, .keta .bat { animation: none; } }
+html[data-motion="reduce"] .keta .glisse, html[data-motion="reduce"] .keta .apparait, html[data-motion="reduce"] .keta .bat { animation: none; }
 .keta-chiffre.actif {
   cursor: pointer; touch-action: manipulation;
   box-shadow: inset 0 0 0 3px var(--action), inset 0 0 0 7px color-mix(in srgb, var(--repere) 24%, var(--surface));
@@ -2494,3 +2498,8 @@ html[data-motion="reduce"] .keta .glisse, html[data-motion="reduce"] .keta .appa
 .keta.a-droite .keta-ligne { max-width: calc(5 * var(--l) + 4 * 3px); }
 .keta.a-droite .keta-sens { display: none; }
 .rangee-mv.compacte .choix-comparer .nb-yomi { font-size: 1rem; }
+/* Les deux chiffres deviennent des boutons au moment où la voix demande « どっちが 大きい？ ». */
+.keta-chiffre.actif { animation: keta-pret .35s ease-out both; }
+@keyframes keta-pret { from { transform: scale(.8); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .keta-chiffre.actif { animation: none; } }
+html[data-motion="reduce"] .keta-chiffre.actif { animation: none; }

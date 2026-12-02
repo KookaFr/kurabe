@@ -2,7 +2,7 @@
    VERSION change à chaque mise à jour (npm run version-sw l'écrit depuis git) : le nouveau cache se remplit,
    puis la page passe à la nouvelle version d'elle-même, à l'accueil (jamais pendant un exercice) ; jusque-là
    l'ancienne reste servie entière, pour ne jamais mélanger un index.html neuf et des modules src/ anciens. */
-const VERSION = 'kurabe-v54-3c983df';
+const VERSION = 'kurabe-v55-50da832';
 const FICHIERS = [
   './index.html', './kurabe.css', './manifest.webmanifest',
   './icone.svg', './icone-180.png', './icone-192.png', './icone-512.png', './icone-maskable-512.png',

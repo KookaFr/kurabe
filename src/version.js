@@ -1,2 +1,2 @@
 // Écrit par outils/version.js (npm run version-sw) : ne pas modifier à la main.
-export const VERSION = 'v57';
+export const VERSION = 'v58';

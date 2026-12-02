@@ -43,6 +43,7 @@ export const ACTIVITES = [
   { n: 3, titre: [ICHIBAN, ' ', NAGA, 'いのは？'], sous: ['3つから えらぶ'], fr: 'Le plus long parmi trois', barres: [0.62, 1, 0.8] },
   { n: 4, titre: ['ことばで いおう'], sous: [V('〇〇は △△より …', 'なになには なになにより')], fr: 'La phrase « A は B より 長い »', barres: [1, 0.55] },
   { n: 5, titre: [TEHON, 'と ', ONAJI, 'じ'], sous: [ONAJI, 'じ ', NAGA, 'さを さがす'], fr: 'Même longueur que le modèle', barres: 'tehon' },
+  { n: 46, titre: ['ものさしで はかろう'], sous: ['なん cm？ はしは 0？'], fr: 'Lire une règle : un objet posé sur la règle, combien de cm ? (d’abord depuis 0, puis le piège : l’objet ne part pas de 0)', barres: 'monosashi' },
   { n: 6, titre: ['cm で くらべる'], sous: ['10\u00a0cm と 43\u00a0cm'], fr: 'Nombres en cm (10 cm ou 43 cm ?)', barres: 'cm' },
   { n: 7, titre: ['m と cm'], sous: ['1\u00a0m ＝ 100\u00a0cm'], fr: 'Mètres et centimètres (1 m ou 75 cm ?)', barres: 'mcm' },
   { n: 8, titre: ['ずれている'], sous: ['はしが そろって いない'], fr: 'Objets décalés (pas alignés à gauche)', barres: 'decale' },
@@ -98,7 +99,7 @@ export const themeDe = (a) => a.theme || 'nagasa';
 export const LIENS = {
   // もんだい → べんきょう
   35: 39, 36: 39, 37: 40, 38: 40, 42: 45,
-  6: 10, 7: 10,
+  6: 10, 7: 10, 46: 10,
   25: 28, 14: 28, 15: 28, 29: 28, 16: 27, 17: 27, 13: 26,
   22: 24, 23: 24,
   // べんきょう → もんだい
@@ -111,7 +112,7 @@ export const LIENS = {
 export const activiteLiee = (n) => ACTIVITES.find((a) => a.n === LIENS[n] && reglages.activites.includes(a.n)) || null;
 // Difficulté des もんだい (1 à 3 points sur la carte).
 const NIVEAUX = {
-  1: 1, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3, 7: 3, 8: 3, 9: 3,
+  1: 1, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3, 7: 3, 8: 3, 9: 3, 46: 2,
   35: 1, 36: 1, 37: 2, 38: 2, 42: 3,
   25: 1, 14: 2, 15: 2, 29: 3, 16: 3, 17: 3, 13: 1,
   19: 1, 20: 2, 21: 2, 22: 3, 23: 3,
@@ -205,6 +206,13 @@ function contenuActiviteMV(code) {
       return [14, 74].map((x0) => `<rect x="${x0}" y="6" width="54" height="54" rx="4" style="fill:none;stroke:var(--o4);stroke-width:1.5"/>`
         + Array.from({ length: 100 }, (_, j) => `<circle cx="${x0 + 3.2 + (j % 10) * 5.2}" cy="${9.2 + Math.floor(j / 10) * 5.2}" r="2" style="fill:var(--o4)"/>`).join('')).join('')
         + `<text x="146" y="44" style="${texte};font-size:28px">200</text>`;
+    case 'monosashi':
+      // Une règle en bois, un crayon posé dessus qui ne part pas de 0, et « ？ cm ».
+      return '<rect x="6" y="34" width="176" height="28" rx="3" style="fill:var(--bois)"/>'
+        + Array.from({ length: 11 }, (_, k) => `<path d="M${14 + k * 16} 34v${k % 5 ? 7 : 11}" style="stroke:#1d2427;stroke-width:2"/>`
+          + `<text x="${14 + k * 16}" y="58" text-anchor="middle" style="fill:#1d2427;font-size:10px;font-weight:700">${k}</text>`).join('')
+        + '<rect x="46" y="20" width="96" height="12" rx="2" style="fill:var(--o2)"/><path d="M142 20l14 6-14 6z" style="fill:var(--bois)"/>'
+        + `<text x="190" y="44" style="${texte}">？cm</text>`;
     case 'lecture-hakari':
       return `${cadran(70, 2.1)}<text x="130" y="44" style="${texte}">？ g</text>`;
     case 'lecon-pratique':

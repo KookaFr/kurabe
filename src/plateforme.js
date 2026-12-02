@@ -130,7 +130,14 @@ const installation = {
   possible: !window.KURABE_ARTIFACT && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'),
   enregistrerServiceWorker(surNouvelleVersion) {
     let rechargement = false;
+    // Première installation : le service worker prend la page en main (clients.claim) avec le même code ;
+    // recharger renverrait l'élève à l'accueil en pleine activité. On ne recharge que pour une mise à jour.
+    let avaitUnServiceWorker = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!avaitUnServiceWorker) {
+        avaitUnServiceWorker = true;
+        return;
+      }
       if (rechargement) return;
       rechargement = true;
       location.reload();

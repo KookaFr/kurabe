@@ -76,6 +76,17 @@ export const TEXTES_PERSO = [
   { cle: 'nagasa.soroe', groupe: 'nagasa', defaut: 'おしい！ はしを そろえて 見《み》よう。', fr: 'ずれている, ななめ : erreur', ja: '「ずれている」「ななめ」間違い' },
   { cle: 'nagasa.barres', groupe: 'nagasa', defaut: 'ぼうで くらべて 見《み》よう。', fr: 'cm で くらべる : aide (barres)', ja: '「cm で くらべる」ヒント（ぼう）' },
   { cle: 'nagasa.soroeta', groupe: 'nagasa', defaut: 'はしを そろえたよ。', fr: 'Bouton そろえる', ja: '「そろえる」ボタン' },
+  // ものさしで はかろう : lire une règle (l'objet part de 0, puis le piège : il part de 3…)
+  { cle: 'mono.gauche0', groupe: 'nagasa', prefixe: true, defaut: 'ひだりの はしは 0。', fr: 'Règle, 1re aide : le bout gauche est sur 0 (le 0 s’allume)', ja: 'ものさし ヒント1：左のはしは0' },
+  { cle: 'mono.droite0', groupe: 'nagasa', prefixe: true, defaut: '0から はじまって いるから、 みぎの はしの 数字《すうじ》が 長《なが》さ。', fr: 'Règle, 1re aide : on lit le nombre sous le bout droit (il s’allume)', ja: 'ものさし ヒント1：右のはしの数字が長さ' },
+  { cle: 'mono.gauche', groupe: 'nagasa', prefixe: true, defaut: 'ひだりの はしを 見《み》て。 0では なくて、 {数}から はじまって いるよ。', vars: { 数: 3 }, fr: 'Règle, 1re aide (le piège) : l’objet ne part pas de 0', ja: 'ものさし ヒント1：0からではない' },
+  { cle: 'mono.glisser', groupe: 'nagasa', prefixe: true, defaut: '0に あわせよう。', fr: 'Règle, 1re aide (le piège) : l’objet glisse jusqu’au 0', ja: 'ものさし ヒント1：0にあわせる（動く）' },
+  { cle: 'mono.droite', groupe: 'nagasa', prefixe: true, defaut: 'これで、 みぎの はしの 数字《すうじ》が 長《なが》さ。', fr: 'Règle, 1re aide (le piège) : après le glissement, on lit le bout droit', ja: 'ものさし ヒント1：あわせたあと右のはしを読む' },
+  { cle: 'mono.cases', groupe: 'nagasa', prefixe: true, defaut: '1 cmずつ かぞえよう。', fr: 'Règle, 2e aide : on compte les cm un à un (les cases s’allument)', ja: 'ものさし ヒント2：1 cmずつ数える' },
+  { cle: 'mono.total', groupe: 'nagasa', prefixe: true, defaut: '1 cmが {数}こで {長}。', vars: { 数: 7, 長: '7 cm' }, fr: 'Règle, 2e aide : le total compté', ja: 'ものさし ヒント2：1 cmが7こで7 cm' },
+  { cle: 'mono.encore', groupe: 'nagasa', defaut: 'おしい！ 1 cmずつ かぞえて みよう。', fr: 'Règle : erreur après toutes les aides', ja: 'ものさし：ヒントのあとの間違い' },
+  { cle: 'mono.rappel0', groupe: 'nagasa', defaut: '0に あわせて、 みぎの はしの 数字《すうじ》を よむ', fr: 'Règle rappelée : l’objet part de 0', ja: 'きまり：0にあわせて右のはしを読む' },
+  { cle: 'mono.rappel', groupe: 'nagasa', defaut: '0から じゃ ない ときは、 1 cmを かぞえる', fr: 'Règle rappelée : l’objet ne part pas de 0', ja: 'きまり：0からでないときは1 cmを数える' },
   { cle: 'regle.nagasa.long', groupe: 'nagasa', defaut: '長《なが》い ＝ 数字《すうじ》が 大《おお》きい', fr: 'Règle rappelée : le plus long', ja: 'きまり：長い' },
   { cle: 'regle.nagasa.court', groupe: 'nagasa', defaut: '短《みじか》い ＝ 数字《すうじ》が 小《ちい》さい', fr: 'Règle rappelée : le plus court', ja: 'きまり：短い' },
 

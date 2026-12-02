@@ -10,6 +10,7 @@ import { $, echapper } from '../outils.js';
 import { aideKazu, exempleDe } from './kazu.js';
 import { conversionMontree, elementConversion, etapeConversion, etapesConversion, faireConversion } from './conversion.js';
 import { elementExemples, exemplesDe, phraseExemples } from './exemples.js';
+import { etapesRegle, faireRegle, messageRegle, remplirChoixRegle, rendreRegle } from './regle.js';
 import {
   brancherChoixChiffre, brancherReponseChiffres, elementChiffres, etapeChiffres, etapesChiffres, faireEtape, messageChoixChiffre,
   preparerChiffres, questionChiffres, rangGagnant,
@@ -115,6 +116,7 @@ export function rendreQuestion() {
   const q = courante();
   rendreProgression();
   $('ecran-question').classList.toggle('q-kazu', q.theme === 'kazu');
+  $('ecran-question').classList.toggle('q-regle', q.type === 'regle');
   // Dès le départ (avant de mesurer la place des objets) : les réponses かず en liste.
   $('choix-mots').classList.toggle('choix-liste', q.theme === 'kazu' && q.type !== 'comparer' && q.type !== 'tuto');
   $('consigne').innerHTML = htmlMots(consigneAffichee(q));
@@ -127,10 +129,18 @@ export function rendreQuestion() {
 
   const etabli = $('etabli');
   etabli.replaceChildren();
-  etabli.classList.remove('libre', 'nombres', 'scene-mv', 'avec-conv');
+  etabli.classList.remove('libre', 'nombres', 'scene-mv', 'avec-conv', 'scene-regle');
   etabli.classList.toggle('sans-noms', !reglages.noms && q.type !== 'phrase');
   reinitialiserLongueurs();
   reinitialiserCibles();
+
+  // ものさしで はかろう : la règle et l'objet posé dessus ; trois réponses sous l'établi.
+  if (q.type === 'regle') {
+    remplirChoixRegle(q);
+    rendreRegle(q, etabli);
+    majBoutonAide();
+    return;
+  }
 
   if (estMV(q)) {
     if (q.type === 'lecture') remplirChoixLecture(q);
@@ -382,7 +392,7 @@ function nombreDeChoix(q) {
 function resteUneAide(q) {
   return ((q.type === 'nombre' || q.type === 'mesures' || q.theme === 'kazu') && q.aide < q.aideMax)
     || (q.type === 'libre' && !q.aligne) || (q.type === 'transvaser' && q.etape === 'avant')
-    || (q.type === 'devine' && q.etape === 'devine');
+    || (q.type === 'devine' && q.etape === 'devine') || (q.type === 'regle' && q.aide < q.aideMax);
 }
 
 // « おしい » n'est vrai que si la réponse était presque juste (14 pour 15, deux longueurs très proches) ;
@@ -394,6 +404,7 @@ function presque(q, reponse) {
     return Math.abs(reponse - q.bonne) <= 1;
   }
   if (q.type === 'lecture') return Math.abs(reponse - q.bonne) <= (q.pas || 10);
+  if (q.type === 'regle') return Math.abs(reponse - q.bonne) <= 1;
   const mesure = (o) => (o ? (o.cm ?? o.val ?? o.ml) : null);
   const proches = (a, b) => a > 0 && b > 0 && Math.min(a, b) / Math.max(a, b) >= 0.85;
   if (q.type === 'tehon') return proches(mesure(q.objets[reponse]), mesure(q.modele));
@@ -425,12 +436,12 @@ function resoudre(q, message, trouve) {
   parler(dit);
   // Même trouvé du premier coup, on montre pourquoi c'est juste.
   if ((q.type === 'nombre' || q.type === 'mesures') && q.aide < q.aideMax) q.aide = q.aideMax;
-  if (q.type === 'nombre' || q.type === 'mesures') rendreQuestion();
+  if (q.type === 'nombre' || q.type === 'mesures' || q.type === 'regle') rendreQuestion();
   rendreApresReponse();
   if (q.type === 'libre') {
     q.indices = true;
     if (q.aligne) afficherPreuve(); else aligner();
-  } else if (!q.exemplesVus) {
+  } else if (!q.exemplesVus && q.type !== 'regle') {
     afficherPreuve();
   }
   majBoutonAide();
@@ -464,13 +475,27 @@ function donnerAide(q, debut, erreur) {
   } else if (q.type === 'devine' || q.type === 'transvaser') {
     rendreQuestion();
   }
-  if (etapeChiffres(q) && !q.chiffres.pret && q.chiffres.choix === null) {
+  // La règle : 1re aide (le 0, et l'objet qui glisse jusqu'au 0), 2e aide (compter les cm) ; ensuite, un conseil.
+  let aideRegle = false;
+  if (q.type === 'regle') {
+    if (q.aide < q.aideMax) {
+      q.aide += 1;
+      aideRegle = true;
+    } else {
+      message = messageRegle();
+    }
+  }
+  if (aideRegle) {
+    derouler(q, debut, 'regle');
+  } else if (etapeChiffres(q) && !q.chiffres.pret && q.chiffres.choix === null) {
     // Chiffre par chiffre : la voix et l'image avancent ensemble, morceau par morceau.
     derouler(q, debut);
   } else if (etapeConversion(q) && !q.conv?.fini) {
     // 1 m ＝ 100 cm (1 kg ＝ 1000 g, 1 L ＝ 1000 mL) : montré, pas seulement dit.
     derouler(q, debut, 'conversion');
   } else {
+    // Un conseil arrête un déroulement en cours (sinon il continuerait d'écrire par-dessus).
+    deroulement += 1;
     libererRetour();
     message = [...debut, ...sansOshii(message, debut.length > 0)];
     $('retour').innerHTML = htmlMots(message);
@@ -522,12 +547,19 @@ function parlerPuisRelancer(message, q) {
    quand la voix a fini (ou, si elle ne le signale pas, après un temps de secours). Toucher un chiffre,
    わからない ou la bonne réponse arrêtent le déroulement. */
 let deroulement = 0;
-// sorte : 'chiffres' (comparer chiffre par chiffre) ou 'conversion' (1 m ＝ 100 cm…).
+// sorte : 'chiffres' (comparer chiffre par chiffre), 'conversion' (1 m ＝ 100 cm…) ou 'regle' (lire la ものさし).
+const DEROULEMENTS = {
+  chiffres: { etapes: etapesChiffres, faire: faireEtape, encore: (q) => etapeChiffres(q) && q.chiffres.choix === null },
+  conversion: { etapes: etapesConversion, faire: faireConversion, encore: etapeConversion },
+  regle: { etapes: etapesRegle, faire: faireRegle, encore: (q, aide) => !q.resolu && q.aide === aide },
+};
 function derouler(q, prefixe = [], sorte = 'chiffres') {
   clearTimeout(minuteurRelance);
   const chiffres = sorte === 'chiffres';
-  const etapes = chiffres ? etapesChiffres(q) : etapesConversion(q);
-  const faire = chiffres ? faireEtape : faireConversion;
+  const d = DEROULEMENTS[sorte];
+  const etapes = d.etapes(q);
+  const faire = d.faire;
+  const aide = q.aide;
   const numero = ++deroulement;
   let texte = [];
   // La place du texte est réservée dès le début (le plus long des morceaux d'une même colonne) : le texte
@@ -548,8 +580,7 @@ function derouler(q, prefixe = [], sorte = 'chiffres') {
   // L'établi vient de rapetisser : on redessine tout de suite à la bonne taille, et on laisse passer le
   // redessin automatique (ResizeObserver) avant le 1er geste, pour qu'il ne coupe pas une animation.
   rendreQuestion();
-  const encore = () => numero === deroulement && q === courante() && ecranActuel === 'question'
-    && (chiffres ? etapeChiffres(q) && q.chiffres.choix === null : etapeConversion(q));
+  const encore = () => numero === deroulement && q === courante() && ecranActuel === 'question' && d.encore(q, aide);
   const morceau = (i) => {
     if (!encore() || i >= etapes.length) return;
     const e = etapes[i];
@@ -626,7 +657,7 @@ export function nePasSavoir() {
 function rendreApresReponse(erreur) {
   const q = courante();
   rendreProgression();
-  if (estMV(q)) {
+  if (estMV(q) || q.type === 'regle') {
     cibles.forEach((c) => {
       c.el.classList.toggle('juste', q.resolu && c.index === q.bonne);
       c.el.classList.toggle('essaye', q.essais.has(c.index));

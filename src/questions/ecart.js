@@ -148,7 +148,8 @@ export function remplirChoixEcart(q) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn';
-    b.innerHTML = nombreUnite(v, u);
+    // Le nombre et son unité ensemble (le bouton espace ses éléments : « 10 えん » se serait décollé).
+    b.innerHTML = `<span class="montant">${nombreUnite(v, u)}</span>`;
     cible(b, v, `${v}${u === 'cm' ? 'センチ' : 'えん'}`);
     choix.append(b);
   });

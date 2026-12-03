@@ -15,8 +15,10 @@ export const V = (d, s) => ({ d, s });
 const LECTURES_UNITES = { g: 'グラム', kg: 'キログラム', ml: 'ミリリットル', l: 'リットル', cm: 'センチ', m: 'メートル', yen: 'えん' };
 const SYMBOLES_UNITES = { g: 'g', kg: 'kg', ml: 'mL', l: 'L', cm: 'cm', m: 'm', yen: '円' };
 export function uniteHtml(u) {
-  // 円 : un kanji (avec えん au-dessus) ; en mode hiragana, « えん ».
-  if (u === 'yen') return reglages.ecriture === 'kanji' ? '<ruby>円<rt>えん</rt></ruby>' : 'えん';
+  // 円 : un kanji (avec えん au-dessus) ; en mode hiragana, « えん », dans une balise qui permet de l'écrire plus
+  // petit là où la place compte (boutons, étiquettes de prix) : il prend alors à peu près la place d'un 円.
+  // (Balise sans espace : htmlMots() coupe le texte aux espaces.)
+  if (u === 'yen') return reglages.ecriture === 'kanji' ? '<ruby>円<rt>えん</rt></ruby>' : '<yen-k>えん</yen-k>';
   const sym = SYMBOLES_UNITES[u] || u;
   if (reglages.lireUnites === false || !LECTURES_UNITES[u]) return echapper(sym);
   // Sans espace dans la balise : htmlMots() coupe le texte aux espaces.

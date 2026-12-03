@@ -2783,7 +2783,7 @@ button.okane-piece:focus-visible { outline: 3px solid var(--action); outline-off
 /* Téléphone : les trois réponses sur une ligne. */
 @media (max-width: 560px) {
   #ecran-question.q-okane > .choix-mots { flex-wrap: nowrap; }
-  #ecran-question.q-okane > .choix-mots .btn { flex: 1 1 0; padding: 0 .15em; font-size: clamp(.95rem, 4.9vw, 1.3rem); letter-spacing: -.02em; }
+  #ecran-question.q-okane > .choix-mots .btn { flex: 1 1 0; padding: 0 .2em; font-size: clamp(1rem, 5.2vw, 1.3rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   .okane-piece.suggeree svg, .okane-piece.comptee .okane-cumul, .okane-nb, .okane-total, .okane-barres, .okane-barre-fond i { animation: none; }
@@ -2888,7 +2888,6 @@ button.ordre-carte:focus-visible { outline: 3px solid var(--action); outline-off
 .ordre-okane.compacte .ordre-case { min-height: calc(var(--c) * 1.05); }
 .ordre-okane.compacte .ordre-carte .okane-prix { padding: 0 2px; font-size: max(10px, calc(var(--c) * .2)); letter-spacing: -.03em; }
 .ordre-okane.compacte .ordre-signe { font-size: 1rem; }
-.ordre-okane.compacte .okane-prix .u { font-size: .78em; }
 .ordre-okane.compacte .ordre-emoji { font-size: calc(var(--c) * .45); }
 .ordre-droite { display: flex; justify-content: center; animation: apparaitre .45s ease both; }
 .ordre-droite svg { display: block; max-width: 100%; height: auto; overflow: visible; }
@@ -2954,3 +2953,11 @@ html[data-motion="reduce"] :is(.ordre-ligne.montree, .ordre-carte.montree, .ordr
   .ecart-depasse.arrive, .ecart-case.vu b, .ecart-etiq, .ecart-egalite, .ecart-ajout.vu { animation: none; }
 }
 html[data-motion="reduce"] :is(.ecart-depasse.arrive, .ecart-case.vu b, .ecart-etiq, .ecart-egalite, .ecart-ajout.vu) { animation: none; }
+
+/* « えん » (mode hiragana) : plus petit là où la place compte, pour tenir à peu près la place d'un 円 ;
+   les chiffres gardent leur taille. Dans les phrases (consigne, explication), il reste à sa taille normale. */
+yen-k { white-space: nowrap; }
+:is(.btn, .okane-prix, .keta-unite, .ecart-avoir, .okane-barre, .ecart-egalite, .ordre-carte, .okane-total) yen-k {
+  font-size: .62em; letter-spacing: -.02em;
+}
+.montant { white-space: nowrap; }

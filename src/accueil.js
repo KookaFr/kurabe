@@ -51,6 +51,7 @@ export const ACTIVITES = [
   { n: 46, titre: ['ものさしで はかろう'], sous: ['なん cm？ はしは 0？'], fr: 'Lire une règle : un objet posé sur la règle, combien de cm ? (d’abord depuis 0, puis le piège : l’objet ne part pas de 0)', barres: 'monosashi' },
   { n: 6, titre: ['cm で くらべる'], sous: ['10\u00a0cm と 43\u00a0cm'], fr: 'Nombres en cm (10 cm ou 43 cm ?)', barres: 'cm' },
   { n: 7, titre: ['m と cm'], sous: ['1\u00a0m ＝ 100\u00a0cm'], fr: 'Mètres et centimètres (1 m ou 75 cm ?)', barres: 'mcm' },
+  { n: 54, titre: ['ちがいは なん cm？'], sous: ['どれだけ ', NAGA, 'い？'], fr: 'La différence entre deux longueurs (12 cm et 7 cm : 5 cm), un pont vers la soustraction', barres: 'ecart-nagasa' },
   { n: 8, titre: ['ずれている'], sous: ['はしが そろって いない'], fr: 'Objets décalés (pas alignés à gauche)', barres: 'decale' },
   { n: 9, titre: ['ななめ'], sous: ['かたむいている'], fr: 'Objets penchés', barres: 'incline' },
   { n: 10, etude: 'libre', titre: ['のばして みよう'], sous: [SUJI, 'が かわるよ'], fr: 'べんきょう : étirer le ruban et voir les nombres changer', barres: 'etude-libre' },
@@ -100,6 +101,7 @@ export const ACTIVITES = [
   { n: 48, theme: 'okane', titre: ['どっちが たかい？'], sous: ['ねだんを くらべる'], fr: 'Comparer deux prix (plus cher, moins cher), avec l’aide chiffre par chiffre', barres: 'o-takai' },
   { n: 53, theme: 'okane', titre: ['やすい じゅんに'], sous: ['ねだんを ならべる'], fr: 'Ranger 3 ou 4 prix du moins cher au plus cher (ou l’inverse)', barres: 'ordre-okane' },
   { n: 49, theme: 'okane', titre: ['たりる？'], sous: ['この おかねで かえる？'], fr: 'A-t-on assez d’argent pour acheter ? (piège : beaucoup de petites pièces ne font pas beaucoup)', barres: 'o-tariru' },
+  { n: 55, theme: 'okane', titre: ['あと なん円？'], sous: ['たりない おかね'], fr: 'Combien manque-t-il pour acheter ? (on complète en comptant, puis 150 − 120 ＝ 30)', barres: 'ecart-okane' },
   { n: 50, theme: 'okane', titre: ['はらって みよう'], sous: ['ちょうど はらう'], fr: 'Payer le prix juste en touchant les pièces du porte-monnaie', barres: 'o-harau' },
   { n: 34, theme: 'kasa', groupe: 'culture', etude: 'lecon-gou', titre: ['ごうと しょう'], sous: ['おこめの カップ'], fr: 'ね、しっていた？ 合 et 升 : 1 合 ＝ 180 mL (le riz), 1 升 ＝ 1,8 L', barres: 'lecon-gou' },
 ];
@@ -110,7 +112,7 @@ export const themeDe = (a) => a.theme || 'nagasa';
 export const LIENS = {
   // もんだい → べんきょう
   35: 39, 36: 39, 37: 40, 38: 40, 42: 45,
-  6: 10, 7: 10, 46: 10,
+  6: 10, 7: 10, 46: 10, 54: 12,
   25: 28, 14: 28, 15: 28, 29: 28, 16: 27, 17: 27, 13: 26,
   22: 24, 23: 24,
   // べんきょう → もんだい
@@ -127,7 +129,7 @@ const NIVEAUX = {
   35: 1, 36: 1, 37: 2, 38: 2, 42: 3,
   25: 1, 14: 2, 15: 2, 29: 3, 16: 3, 17: 3, 13: 1,
   19: 1, 20: 2, 21: 2, 22: 3, 23: 3,
-  47: 1, 48: 2, 49: 2, 50: 3, 51: 2, 52: 2, 53: 2,
+  47: 1, 48: 2, 49: 2, 50: 3, 51: 2, 52: 2, 53: 2, 54: 3, 55: 3,
 };
 // La couleur du thème (かず bleu, ながさ vert d'eau, おもさ orange, かさ violet) : [data-matiere] dans kurabe.css.
 const colorer = (cle) => { document.querySelector('.app').dataset.matiere = cle; };
@@ -223,6 +225,15 @@ function contenuActiviteMV(code) {
       return [14, 74].map((x0) => `<rect x="${x0}" y="6" width="54" height="54" rx="4" style="fill:none;stroke:var(--o4);stroke-width:1.5"/>`
         + Array.from({ length: 100 }, (_, j) => `<circle cx="${x0 + 3.2 + (j % 10) * 5.2}" cy="${9.2 + Math.floor(j / 10) * 5.2}" r="2" style="fill:var(--o4)"/>`).join('')).join('')
         + `<text x="146" y="44" style="${texte};font-size:28px">200</text>`;
+    case 'ecart-nagasa':
+      return '<rect x="10" y="10" width="200" height="16" rx="3" style="fill:var(--o2)"/><rect x="10" y="38" width="120" height="16" rx="3" style="fill:var(--o5)"/>'
+        + '<path d="M130 4v56" style="stroke:var(--action);stroke-width:2.5;stroke-dasharray:5 4"/>'
+        + '<rect x="132" y="7" width="78" height="22" rx="4" style="fill:none;stroke:var(--action);stroke-width:2.5;stroke-dasharray:6 4"/>'
+        + `<text x="218" y="50" style="${texte};font-size:20px">？</text>`;
+    case 'ecart-okane':
+      return `${carteYen(26, 34, 100, 20)}${carteYen(64, 36, 10, 16)}<text x="88" y="42" style="${texte};font-size:20px">＋？</text>`
+        + '<rect x="146" y="18" width="70" height="30" rx="6" style="fill:#fff3b0;stroke:#9c7516;stroke-width:2"/>'
+        + `<text x="181" y="40" text-anchor="middle" style="${texte};font-size:17px">150円</text>`;
     case 'ordre-nagasa':
       return [0, 1, 2].map((k) => `<rect x="12" y="${6 + k * 20}" width="${70 + k * 70}" height="14" rx="3" style="fill:var(--o${[2, 5, 4][k]})"/>`
         + `<text x="${92 + k * 70}" y="${18 + k * 20}" style="${texte};font-size:14px">${k + 1}</text>`).join('');

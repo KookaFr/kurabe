@@ -15,6 +15,9 @@ import { conversionMontree, elementConversion, etapeConversion, etapesConversion
 import { elementExemples, exemplesDe, phraseExemples } from './exemples.js';
 import { etapesRegle, faireRegle, messageRegle, remplirChoixRegle, rendreRegle } from './regle.js';
 import {
+  etapesEcart, faireEcart, messageEcart, piegeEcart, presqueEcart, remplirChoixEcart, rendreEcart,
+} from './ecart.js';
+import {
   avancerAideOrdre, completerOrdre, ditPlace, messageOrdre, placerOrdre, presqueOrdre, prochainOrdre, rendreOrdre,
 } from './ordre.js';
 import {
@@ -142,7 +145,7 @@ export function rendreQuestion() {
 
   const etabli = $('etabli');
   etabli.replaceChildren();
-  etabli.classList.remove('libre', 'nombres', 'scene-mv', 'avec-conv', 'scene-regle', 'scene-ordre');
+  etabli.classList.remove('libre', 'nombres', 'scene-mv', 'avec-conv', 'scene-regle', 'scene-ordre', 'scene-ecart');
   etabli.classList.toggle('sans-noms', !reglages.noms && q.type !== 'phrase');
   reinitialiserLongueurs();
   reinitialiserCibles();
@@ -151,6 +154,13 @@ export function rendreQuestion() {
   if (q.type === 'regle') {
     remplirChoixRegle(q);
     rendreRegle(q, etabli);
+    majBoutonAide();
+    return;
+  }
+  // ちがいは なん cm？ / あと なん円？ : les deux longueurs (ou l'argent et le prix), trois réponses sous l'établi.
+  if (q.type === 'ecart' || q.type === 'manque') {
+    remplirChoixEcart(q);
+    rendreEcart(q, etabli);
     majBoutonAide();
     return;
   }
@@ -435,6 +445,7 @@ function repondreOrdre(q, id) {
 function piegeDe(q, reponse) {
   if (q.type === 'regle' && q.debut && reponse === q.debut + q.L) return 'bout';
   if (q.type === 'ikura' && reponse === q.pieces.length) return 'pieces';
+  if (q.type === 'ecart' || q.type === 'manque') return piegeEcart(q, reponse);
   return '';
 }
 
@@ -451,7 +462,7 @@ function resteUneAide(q) {
   return ((q.type === 'nombre' || q.type === 'mesures' || q.theme === 'kazu') && q.aide < q.aideMax)
     || (q.type === 'libre' && !q.aligne) || (q.type === 'transvaser' && q.etape === 'avant')
     || (q.type === 'devine' && q.etape === 'devine') || (q.type === 'regle' && q.aide < q.aideMax)
-    || (q.theme === 'okane' && resteAideOkane(q)) || (q.type === 'ordre' && q.aide < q.aideMax);
+    || (q.theme === 'okane' && resteAideOkane(q)) || (['ordre', 'ecart', 'manque'].includes(q.type) && q.aide < q.aideMax);
 }
 
 // « おしい » n'est vrai que si la réponse était presque juste (14 pour 15, deux longueurs très proches) ;
@@ -464,6 +475,7 @@ function presque(q, reponse) {
   }
   if (q.type === 'lecture') return Math.abs(reponse - q.bonne) <= (q.pas || 10);
   if (q.type === 'regle') return Math.abs(reponse - q.bonne) <= 1;
+  if (q.type === 'ecart' || q.type === 'manque') return presqueEcart(q, reponse);
   if (q.theme === 'okane') return presqueOkane(q, reponse);
   const mesure = (o) => (o ? (o.cm ?? o.val ?? o.ml) : null);
   const proches = (a, b) => a > 0 && b > 0 && Math.min(a, b) / Math.max(a, b) >= 0.85;
@@ -498,12 +510,12 @@ function resoudre(q, message, trouve) {
   parler(dit);
   // Même trouvé du premier coup, on montre pourquoi c'est juste.
   if ((q.type === 'nombre' || q.type === 'mesures') && q.aide < q.aideMax) q.aide = q.aideMax;
-  if (q.type === 'nombre' || q.type === 'mesures' || q.type === 'regle' || q.type === 'ordre') rendreQuestion();
+  if (['nombre', 'mesures', 'regle', 'ordre', 'ecart', 'manque'].includes(q.type)) rendreQuestion();
   rendreApresReponse();
   if (q.type === 'libre') {
     q.indices = true;
     if (q.aligne) afficherPreuve(); else aligner();
-  } else if (!q.exemplesVus && q.type !== 'regle' && q.type !== 'ordre') {
+  } else if (!q.exemplesVus && !['regle', 'ordre', 'ecart', 'manque'].includes(q.type)) {
     afficherPreuve();
   }
   majBoutonAide();
@@ -554,16 +566,16 @@ function donnerAide(q, debut, erreur) {
   }
   // La règle : 1re aide (le 0, et l'objet qui glisse jusqu'au 0), 2e aide (compter les cm) ; ensuite, un conseil.
   let sequence = null;
-  if (q.type === 'regle') {
+  if (q.type === 'regle' || q.type === 'ecart' || q.type === 'manque') {
     if (q.aide < q.aideMax) {
       q.aide += 1;
-      sequence = 'regle';
+      sequence = q.type === 'regle' ? 'regle' : 'ecart';
     } else {
-      message = messageRegle();
+      message = q.type === 'regle' ? messageRegle() : messageEcart(q);
     }
   }
   // おかね : ranger et compter les pièces, comparer avec le prix (déroulés) ; la pièce à donner (はらって みよう).
-  if (q.theme === 'okane') {
+  if (q.theme === 'okane' && q.type !== 'manque') {
     if (avancerAideOkane(q)) sequence = 'okane';
     else message = messageErreurMV(q);
     rendreQuestion();
@@ -644,6 +656,7 @@ const DEROULEMENTS = {
   conversion: { etapes: etapesConversion, faire: faireConversion, encore: etapeConversion },
   regle: { etapes: etapesRegle, faire: faireRegle, encore: (q, aide) => !q.resolu && q.aide === aide },
   okane: { etapes: etapesOkane, faire: faireOkane, encore: (q, aide) => !q.resolu && q.aide === aide },
+  ecart: { etapes: etapesEcart, faire: faireEcart, encore: (q, aide) => !q.resolu && q.aide === aide },
 };
 function derouler(q, prefixe = [], sorte = 'chiffres') {
   clearTimeout(minuteurRelance);
@@ -750,7 +763,7 @@ export function nePasSavoir() {
 function rendreApresReponse(erreur) {
   const q = courante();
   rendreProgression();
-  if (estMV(q) || q.type === 'regle' || q.type === 'ordre') {
+  if (estMV(q) || ['regle', 'ordre', 'ecart'].includes(q.type)) {
     cibles.forEach((c) => {
       c.el.classList.toggle('juste', q.resolu && c.index === q.bonne);
       c.el.classList.toggle('essaye', q.essais.has(c.index));

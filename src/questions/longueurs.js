@@ -12,6 +12,7 @@ import { photos, urlPhoto } from '../photos.js';
 import { genererQuestionKazu } from './kazu.js';
 import { consigneRegle, explicationRegle, genererRegle, rappelRegle } from './regle.js';
 import { consigneOrdre, explicationOrdre, genererOrdre, rappelOrdre } from './ordre.js';
+import { consigneEcart, explicationEcart, genererEcart, rappelEcart } from './ecart.js';
 import { genererQuestionOkane } from './okane.js';
 import { consigneMV, estMV, explicationMV, genererQuestionMV, rappelMV } from './mv.js';
 import { courante, majBoutonAide, rendreQuestion, repondre } from './session.js';
@@ -122,6 +123,7 @@ export function genererQuestion(niveau, derniere, i = 0, n = 6) {
   if ((niveau >= 35 && niveau <= 38) || niveau === 42) return genererQuestionKazu(niveau, derniere, i, n);
   if (niveau === 46) return genererRegle(niveau, derniere, i, n);
   if (niveau >= 51 && niveau <= 53) return genererOrdre(niveau, derniere, i, n);
+  if (niveau === 54 || niveau === 55) return genererEcart(niveau, derniere, i, n);
   if (niveau >= 47 && niveau <= 50) return genererQuestionOkane(niveau, derniere, i, n);
   if (niveau >= 13) return genererQuestionMV(niveau, derniere, i, n);
   const base = { niveau, essais: new Set(), resolu: false, indices: false };
@@ -243,6 +245,7 @@ export function genererQuestion(niveau, derniere, i = 0, n = 6) {
 
 export function consigneDe(q) {
   if (q.type === 'ordre') return consigneOrdre(q);
+  if (q.type === 'ecart' || q.type === 'manque') return consigneEcart(q);
   if (estMV(q)) return consigneMV(q);
   if (q.type === 'regle') return consigneRegle(q);
   if (q.type === 'paire' || q.type === 'nombre' || q.type === 'libre') {
@@ -282,6 +285,7 @@ function regleNombre(sens, superlatif) {
 // La même règle, en court, affichée sous la consigne après une bonne réponse.
 export function rappelDe(q) {
   if (q.type === 'ordre') return rappelOrdre(q);
+  if (q.type === 'ecart' || q.type === 'manque') return rappelEcart(q);
   if (estMV(q)) return rappelMV(q);
   if (q.type === 'regle') return rappelRegle(q);
   if (q.type === 'tehon') return [ONAJI, 'じ ', NAGA, 'さ ＝ ', ONAJI, 'じ ', SUJI];
@@ -297,6 +301,7 @@ export function rappelDe(q) {
 // L'explication donne toujours les longueurs, la règle, puis la conclusion avec l'écart.
 export function explication(q) {
   if (q.type === 'ordre') return explicationOrdre(q);
+  if (q.type === 'ecart' || q.type === 'manque') return explicationEcart(q);
   if (estMV(q)) return explicationMV(q);
   if (q.type === 'regle') return explicationRegle(q);
   const plus = q.demande === 'long' ? NAGA : MIJIKA;

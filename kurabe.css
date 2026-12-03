@@ -2901,3 +2901,54 @@ button.ordre-carte:focus-visible { outline: 3px solid var(--action); outline-off
   .ordre-ligne.montree, .ordre-carte.montree, .ordre-mesure, .ordre-signe.vu, .ordre-droite { animation: none; }
 }
 html[data-motion="reduce"] :is(.ordre-ligne.montree, .ordre-carte.montree, .ordre-mesure, .ordre-signe.vu, .ordre-droite) { animation: none; }
+
+/* ---------- ちがいは なん cm？ / あと なん円？ ---------- */
+.etabli.scene-ecart { padding-bottom: 16px; }
+.ecart-zone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.ecart-piste { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 0; max-width: 100%; }
+/* Un trait par cm derrière les objets (à partir du bord gauche des objets). */
+.ecart-piste::before {
+  content: ""; position: absolute; left: var(--etiq); right: 0; top: 0; bottom: 0; pointer-events: none;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--action) 22%, transparent) 1px, transparent 1px);
+  background-size: var(--ppc) 100%;
+}
+.ecart-ligne { position: relative; display: flex; align-items: center; }
+.ecart-longueur { flex: none; width: var(--etiq); font-size: 1.15rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ecart-objet { position: relative; z-index: 1; line-height: 0; }
+.ecart-objet svg { display: block; }
+.ecart-depasse {
+  position: absolute; top: 3px; bottom: 3px; z-index: 2; display: flex;
+  border: 3px dashed var(--action); border-radius: 6px; background: color-mix(in srgb, var(--action) 8%, transparent);
+}
+.ecart-depasse.arrive { animation: apparaitre .45s ease both; }
+.ecart-case { position: relative; flex: none; height: 100%; display: flex; align-items: center; justify-content: center; }
+.ecart-case + .ecart-case { border-left: 1px solid color-mix(in srgb, var(--action) 45%, transparent); }
+.ecart-case b { opacity: 0; color: var(--action); font-size: clamp(10px, calc(var(--ppc) * .55), 18px); font-weight: 800; }
+.ecart-case.vu { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.ecart-case.vu b { opacity: 1; animation: keta-apparait .3s ease both; }
+.ecart-etiq {
+  position: absolute; left: 50%; transform: translateX(-50%); padding: 0 8px; border-radius: 999px; white-space: nowrap;
+  background: var(--action); color: var(--surface); font-weight: 800; animation: apparaitre .45s ease both;
+}
+.ecart-depasse.vers-bas .ecart-etiq { top: calc(100% + 6px); }
+.ecart-depasse.vers-haut .ecart-etiq { bottom: calc(100% + 6px); }
+.ecart-egalite { color: var(--action); font-size: clamp(1.05rem, 4.6vw, 1.4rem); font-weight: 800; line-height: 1.3; text-align: center; animation: apparaitre .45s ease both; }
+.ecart-saifu {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 100%; padding: 8px 10px;
+  border: 2px dashed var(--bord); border-radius: var(--rayon); background: color-mix(in srgb, #c98c4a 10%, var(--surface));
+}
+.ecart-pieces { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; }
+.ecart-pieces .okane-piece svg { display: block; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .25)); }
+.ecart-avoir { padding: 0 10px; border: 2px solid var(--bord); border-radius: 999px; background: var(--surface); font-size: 1.25rem; font-weight: 800; white-space: nowrap; }
+.ecart-plus { color: var(--action); font-size: 1.6rem; font-weight: 800; }
+.ecart-ajout { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; opacity: .3; filter: grayscale(1); }
+.ecart-ajout svg { display: block; border-radius: 50%; outline: 2px dashed var(--action); outline-offset: 2px; }
+.ecart-ajout b { visibility: hidden; color: var(--action); font-size: .95rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ecart-ajout.vu { opacity: 1; filter: none; animation: keta-apparait .3s ease both; }
+.ecart-ajout.vu b { visibility: visible; }
+.okane-barre.avoir .okane-barre-fond { display: flex; }
+.okane-barre-fond i.manque { background: repeating-linear-gradient(45deg, #d9822b 0 5px, transparent 5px 10px); border-radius: 0 6px 6px 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ecart-depasse.arrive, .ecart-case.vu b, .ecart-etiq, .ecart-egalite, .ecart-ajout.vu { animation: none; }
+}
+html[data-motion="reduce"] :is(.ecart-depasse.arrive, .ecart-case.vu b, .ecart-etiq, .ecart-egalite, .ecart-ajout.vu) { animation: none; }

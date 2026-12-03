@@ -82,6 +82,7 @@ export const nombreSeries = () => donnees.series.length;
 const PIEGES = {
   bout: { fr: 'a lu le nombre au bout de l’objet, sans partir de son début', ja: '物の はしの 目もりを そのまま 答えた' },
   pieces: { fr: 'a donné le nombre de pièces au lieu de leur valeur', ja: 'お金の 枚数を 答えた' },
+  grand: { fr: 'a donné la plus grande valeur (longueur ou prix) au lieu de la différence', ja: '大きい ほうの 数を そのまま 答えた' },
 };
 
 // Les séries des « jours » derniers jours (0 : tout).

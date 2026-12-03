@@ -4,7 +4,7 @@
 
 const CLE_REGLAGES = 'kurabe.reglages';
 const DEFAUT = {
-  activites: Array.from({ length: 53 }, (_, i) => i + 1),
+  activites: Array.from({ length: 55 }, (_, i) => i + 1),
   compteurs: ['こ', 'ひき', 'ほん'],
   exemple: true,          // un exemple guidé (れい) avant la 1re question, quand l'activité en a un   // かぞえかた : les compteurs travaillés (いくつ？ n'utilise que ceux-là)
   theme: 'nagasa',        // onglet de l'accueil : ながさ | おもさ | かさ
@@ -30,7 +30,7 @@ const DEFAUT = {
   volumeMax: 500,         // べんきょう かさ : verre doseur de 200, 500 ou 1000 mL
   suiviJours: 7,          // suivi de l'élève (espace parents) : les 7 ou 30 derniers jours, ou tout (0)
   suiviLangue: 'ja',      // langue du compte rendu à partager (l'enseignant : japonais)
-  version: 13,
+  version: 14,
   langue: (navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'fr',
 };
 
@@ -83,6 +83,10 @@ function lireReglages() {
     // Version 13 : ならべよう (51 ながさ, 52 かず, 53 おかね).
     if (stocke.activites && (stocke.version || 1) < 13) {
       stocke.activites = [...new Set([...stocke.activites, 51, 52, 53])];
+    }
+    // Version 14 : ちがいは なん cm？ (54) et あと なん円？ (55).
+    if (stocke.activites && (stocke.version || 1) < 14) {
+      stocke.activites = [...new Set([...stocke.activites, 54, 55])];
     }
     // Une liste d'activités vide (réglage abîmé) donnerait un accueil sans rien : on reprend tout.
     if (Array.isArray(stocke.activites) && stocke.activites.length === 0) delete stocke.activites;

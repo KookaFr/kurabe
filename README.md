@@ -151,6 +151,14 @@ Trois activités (ながさ, かず, おかね) : ranger 3 puis 4 choses du plus
 - Erreur ou わからない : 1re aide, les objets s'alignent à gauche et leurs bouts sont marqués (« はしを そろえたよ。 みぎの はしを くらべて… ») ; pour les nombres et les prix, une droite des nombres où chacun est placé (« ひだりに あるほど すうじが 小さい ») ; 2e aide, la bonne chose s'entoure d'un halo orange (« いちばん みじかいのは これ。 »). Ensuite, わからない range le reste.
 - À la fin : les cm de chaque objet sur l'escalier, ou 16 ＜ 20 ＜ 26 ＜ 32, et « みじかい じゅんに、 5 cm、 8 cm、 12 cm。 だんだん ながく なるね。 ».
 
+## La différence : ちがいは なん cm？ / あと なん円？
+
+Un pont vers la ひきざん (et la べんきょう « ひきざん », proposée à la fin de la série).
+
+- **ちがいは なん cm？** (ながさ) : deux objets alignés à gauche, leur longueur écrite (12 cm, 7 cm), un trait par cm derrière. Trois réponses, dont le piège classique : la plus grande longueur au lieu de la différence. Aides, la voix collée à l'image : 1re, « みじかい ほうの はしに せんを ひくよ。 » (un trait au bout du court), « はみだした ところが ちがい。 » (la partie qui dépasse s'entoure) ; 2e, « はみだした ところを 1 cmずつ かぞえよう。 », les cm s'allument un à un (1, 2, 3…), puis « 12 − 7 ＝ 5。 ちがいは 5 cm。 » et l'égalité 12 cm − 7 cm ＝ 5 cm.
+- **あと なん円？** (おかね) : « パンは 150円。 いま 120円 ある。 あと なん円 あれば かえる？ ». 1re aide : on complète en comptant (« 120円から 150円まで、 おかねを たして いこう。 », des pièces en pointillé s'allument : 130、 140、 150 ; « たした おかねは 30円。 ») ; 2e : deux barres (le prix, et l'argent qu'on a avec la partie qui manque hachurée) et « 150円 − 120円 ＝ 30円 ». Piège proposé : le prix au lieu de ce qui manque.
+- D'abord de petits nombres (différence jusqu'à 6 cm, 50 円), puis plus grands (jusqu'à 15 cm, 250 円) ; la dernière question est facile. Le suivi note le piège (« a donné la plus grande valeur au lieu de la différence »).
+
 ## 「目もりって なに？」 / Les graduations expliquées
 
 Une carte illustrée, lue à voix haute, en 4 étapes : une はかり (ou une カップ) agrandie ; 1. les traits sont les 目もり ; 2. les grands 目もり portent des nombres ; 3. les petits 目もり, comptés un par un à partir de 100 (110, 120, 130) ; 4. une lecture complète (l'aiguille ou l'eau arrive sur 130 : « 100と、 ちいさい 目もり 3つ »). On l'ouvre par le bouton 🔍「目もり？」 dans le coin de la scène (はかりを よもう, はかりの よみかた, はかって みよう, はかって いれよう), en touchant le mot 目もり (souligné, avec un « ? ») dans une consigne ou une aide, et elle s'ouvre toute seule la première fois qu'on lance 「はかりを よもう」 ou 「はかって いれよう」.
@@ -214,6 +222,7 @@ Pas d'outil de construction : `index.html` charge `src/app.js` comme module ES, 
 - `src/accueil.js` : onglets, liste des activités et leurs cartes.
 - `src/questions/session.js` : une série de questions (affichage, réponses, aides, « わからない », question suivante).
 - `src/questions/longueurs.js`, `src/questions/mv.js` (おもさ・かさ), `src/questions/kazu.js` : génération, phrases et rendu des questions de chaque onglet.
+- `src/questions/ecart.js` : ちがいは なん cm？ et あと なん円？ (la différence ; aides : la partie qui dépasse, compléter jusqu'au prix).
 - `src/questions/ordre.js` : ならべよう (ranger 3 ou 4 longueurs, nombres ou prix ; aides, droite des nombres).
 - `src/questions/okane.js` : l'onglet おかね (pièces dessinées, いくら？, どっちが たかい？, たりる？, はらって みよう).
 - `src/questions/regle.js` : « ものさしで はかろう » (la règle en bois, l'objet posé dessus, les aides qui le font glisser au 0 et comptent les cm).

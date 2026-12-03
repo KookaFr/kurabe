@@ -101,7 +101,7 @@ export const ACTIVITES = [
   { n: 48, theme: 'okane', titre: ['どっちが たかい？'], sous: ['ねだんを くらべる'], fr: 'Comparer deux prix (plus cher, moins cher), avec l’aide chiffre par chiffre', barres: 'o-takai' },
   { n: 53, theme: 'okane', titre: ['やすい じゅんに'], sous: ['ねだんを ならべる'], fr: 'Ranger 3 ou 4 prix du moins cher au plus cher (ou l’inverse)', barres: 'ordre-okane' },
   { n: 49, theme: 'okane', titre: ['たりる？'], sous: ['この おかねで かえる？'], fr: 'A-t-on assez d’argent pour acheter ? (piège : beaucoup de petites pièces ne font pas beaucoup)', barres: 'o-tariru' },
-  { n: 55, theme: 'okane', titre: ['あと なん円？'], sous: ['たりない おかね'], fr: 'Combien manque-t-il pour acheter ? (on complète en comptant, puis 150 − 120 ＝ 30)', barres: 'ecart-okane' },
+  { n: 55, theme: 'okane', titre: ['あと なん', K('円', 'えん'), '？'], sous: ['たりない おかね'], fr: 'Combien manque-t-il pour acheter ? (on complète en comptant, puis 150 − 120 ＝ 30)', barres: 'ecart-okane' },
   { n: 50, theme: 'okane', titre: ['はらって みよう'], sous: ['ちょうど はらう'], fr: 'Payer le prix juste en touchant les pièces du porte-monnaie', barres: 'o-harau' },
   { n: 34, theme: 'kasa', groupe: 'culture', etude: 'lecon-gou', titre: ['ごうと しょう'], sous: ['おこめの カップ'], fr: 'ね、しっていた？ 合 et 升 : 1 合 ＝ 180 mL (le riz), 1 升 ＝ 1,8 L', barres: 'lecon-gou' },
 ];
@@ -149,6 +149,11 @@ export const numeroAffiche = (a) => ordreTheme(themeDe(a)).indexOf(a) + 1;
 
 /* ----- Accueil ----- */
 
+// Un prix sur une carte : « 120円 » en mode kanji, « 120えん » en hiragana (un peu plus petit, pour tenir).
+const prixCarte = (x, cx, y, taille) => {
+  const kanji = reglages.ecriture === 'kanji';
+  return `<text x="${cx}" y="${y}" text-anchor="middle" style="fill:var(--encre);font-weight:700;font-size:${kanji ? taille : Math.round(taille * 0.8)}px">${x}${kanji ? '円' : 'えん'}</text>`;
+};
 // Une pièce de yen sur une carte : centre, valeur, rayon.
 const COULEURS_YEN = { 1: ['#e7eaed', '#98a1a8'], 5: ['#e3b843', '#9c7516'], 10: ['#c97f4c', '#84502c'], 50: ['#e0e4e7', '#8f989f'], 100: ['#d2d7db', '#858e95'], 500: ['#dcc068', '#977c2e'] };
 const carteYen = (x, y, v, r) => `<circle cx="${x}" cy="${y}" r="${r}" style="fill:${COULEURS_YEN[v][0]};stroke:${COULEURS_YEN[v][1]};stroke-width:2.5"/>`
@@ -233,7 +238,7 @@ function contenuActiviteMV(code) {
     case 'ecart-okane':
       return `${carteYen(26, 34, 100, 20)}${carteYen(64, 36, 10, 16)}<text x="88" y="42" style="${texte};font-size:20px">＋？</text>`
         + '<rect x="146" y="18" width="70" height="30" rx="6" style="fill:#fff3b0;stroke:#9c7516;stroke-width:2"/>'
-        + `<text x="181" y="40" text-anchor="middle" style="${texte};font-size:17px">150円</text>`;
+        + prixCarte(150, 181, 40, 17);
     case 'ordre-nagasa':
       return [0, 1, 2].map((k) => `<rect x="12" y="${6 + k * 20}" width="${70 + k * 70}" height="14" rx="3" style="fill:var(--o${[2, 5, 4][k]})"/>`
         + `<text x="${92 + k * 70}" y="${18 + k * 20}" style="${texte};font-size:14px">${k + 1}</text>`).join('');
@@ -241,16 +246,16 @@ function contenuActiviteMV(code) {
       return `<text x="10" y="44" style="${texte};font-size:28px">3 ＜ 8 ＜ 12</text>`;
     case 'ordre-okane':
       return [30, 80, 150].map((v, k) => `<rect x="${6 + k * 82}" y="20" width="62" height="28" rx="6" style="fill:#fff3b0;stroke:#9c7516;stroke-width:2"/>`
-        + `<text x="${37 + k * 82}" y="40" text-anchor="middle" style="${texte};font-size:17px">${v}円</text>`
+        + prixCarte(v, 37 + k * 82, 40, 17)
         + (k < 2 ? `<text x="${70 + k * 82}" y="40" style="${texte};font-size:14px">＜</text>` : '')).join('');
     case 'o-ikura':
       return `${carteYen(30, 34, 100, 26)}${carteYen(84, 36, 10, 22)}${carteYen(130, 36, 10, 22)}${carteYen(170, 38, 1, 18)}`
         + `<text x="196" y="46" style="${texte}">？</text>`;
     case 'o-takai':
       return `<text x="8" y="44" style="font-size:30px">🍙</text><rect x="44" y="20" width="62" height="30" rx="6" style="fill:#fff3b0;stroke:#9c7516;stroke-width:2"/>`
-        + `<text x="75" y="42" text-anchor="middle" style="${texte};font-size:18px">120円</text>`
+        + prixCarte(120, 75, 42, 18)
         + `<text x="122" y="44" style="font-size:30px">🍬</text><rect x="158" y="20" width="56" height="30" rx="6" style="fill:#fff3b0;stroke:#9c7516;stroke-width:2"/>`
-        + `<text x="186" y="42" text-anchor="middle" style="${texte};font-size:18px">98円</text>`;
+        + prixCarte(98, 186, 42, 18);
     case 'o-tariru':
       return `${carteYen(28, 34, 100, 24)}${carteYen(76, 36, 50, 20)}<path d="M104 34h30M126 26l8 8-8 8" style="${trait}"/>`
         + `<text x="142" y="46" style="font-size:30px">🍞</text><text x="182" y="46" style="${texte}">？</text>`;

@@ -58,8 +58,8 @@ const VISUELS = {
   g100: { genre: 'fundou', taille: 1.05, texte: '100g', unite: 100, nom: [segU(100, 'g'), 'の おもり'] },
   kg1: { genre: 'fundou', taille: 1.7, texte: '1kg', unite: 1000, nom: [segU(1, 'kg'), 'の おもり'] },
   yen5: { genre: 'yen5', nom: ['5えんだま'] },
-  monme1: { genre: 'fundou', taille: 0.75, texte: '1匁', nom: ['1もんめの おもり'] },
-  monme10: { genre: 'fundou', taille: 1.25, texte: '10匁', nom: ['10もんめの おもり'] },
+  monme1: { genre: 'fundou', taille: 0.75, texte: '1', sous: 'もんめ', nom: ['1もんめの おもり'] },
+  monme10: { genre: 'fundou', taille: 1.25, texte: '10', sous: 'もんめ', nom: ['10もんめの おもり'] },
   okome: { genre: 'sac', texte: 'おこめ 1kg', nom: ['おこめ ', segU(1, 'kg')] },
   gou: { genre: 'gou', nom: ['1ごうの カップ'] },
   pion: { genre: 'pion', nom: ['●'] },
@@ -422,6 +422,12 @@ function creerPiece(p, taille, s) {
   el.style.height = `${s * vis.taille}px`;
   el.style.fontSize = `${Math.max(10, large * 0.34)}px`;
   el.textContent = vis.unite && large < 7.2 * vis.texte.length ? vis.texte.replace(/g$/, '') : vis.texte;
+  // « 10 » et, dessous en petit, « もんめ ».
+  if (vis.sous) {
+    const sous = document.createElement('small');
+    sous.textContent = vis.sous;
+    el.append(sous);
+  }
   return el;
 }
 
@@ -556,7 +562,7 @@ function nomCote(liste) {
     // « 10 g が 9こ » plutôt que « 10 g × 9 » : la multiplication n'est pas au programme de ces élèves.
     if (vis.genre === 'yen') return `1えんだま ${n}まい`;
     if (vis.genre === 'yen5') return `5えんだま ${n}まい`;
-    if (vis.texte && !vis.unite) return `${vis.texte.replace('匁', 'もんめ')}${n > 1 ? ` ${n}こ` : ''}`;
+    if (vis.texte && !vis.unite) return `${vis.texte}${vis.sous || ''}${n > 1 ? ` ${n}こ` : ''}`;
     if (!vis.unite) return `おもり ${n}こ`;
     return `${vis.texte.replace(/(\d)([a-z])/, '$1\u00a0$2')}が ${n}こ`;
   }).join(' ＋ ')];

@@ -18,7 +18,7 @@
 
 import { activable } from '../tactile.js';
 import { tp } from '../textes-perso.js';
-import { CHIISA, htmlMots, OOKI } from '../texte.js';
+import { CHIISA, htmlMots, OOKI, uniteHtml } from '../texte.js';
 
 const PLACES = ['u', 'd', 'c', 'm'];
 
@@ -247,7 +247,8 @@ export function elementChiffres(q, { unite = '', W = 320, H = 260, etroit = fals
         if (k === c.col && r === c.choix && !c.montre) s.classList.add(c.juste ? 'bien' : 'rate');
       }
     }
-    if (unite) cellule(`keta-unite rang-${r}${r === g ? ' gagne' : ''}`, unite, rangee, n + 1);
+    // 'yen' : 円 avec えん au-dessus (kanji), ou えん (hiragana).
+    if (unite) cellule(`keta-unite rang-${r}${r === g ? ' gagne' : ''}`, unite === 'yen' ? '' : unite, rangee, n + 1).innerHTML ||= uniteHtml('yen');
   });
 
   // Entre les deux nombres : ＝ sous les chiffres égaux déjà comparés ; il apparaît quand la voix le dit.
@@ -266,7 +267,7 @@ export function elementChiffres(q, { unite = '', W = 320, H = 260, etroit = fals
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `keta-rangee rang-${r}`;
-      b.setAttribute('aria-label', `${r === 0 ? c.va : c.vb}${unite}`);
+      b.setAttribute('aria-label', `${r === 0 ? c.va : c.vb}${unite === 'yen' ? 'えん' : unite}`);
       activable(b, () => surReponse(r));
       poser(b, r === 0 ? 2 : 4, '1 / -1');
     });

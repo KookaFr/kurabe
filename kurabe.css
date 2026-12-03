@@ -1514,6 +1514,8 @@ button.ligne { cursor: pointer; }
   font-weight: 800;
   line-height: 1;
 }
+.fundou small { display: block; margin-top: 1px; font-size: .5em; font-weight: 700; text-align: center; }
+.fundou:has(small) { align-content: center; }
 .fundou::before {
   content: "";
   position: absolute;

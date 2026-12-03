@@ -2783,7 +2783,7 @@ button.okane-piece:focus-visible { outline: 3px solid var(--action); outline-off
 /* Téléphone : les trois réponses sur une ligne. */
 @media (max-width: 560px) {
   #ecran-question.q-okane > .choix-mots { flex-wrap: nowrap; }
-  #ecran-question.q-okane > .choix-mots .btn { flex: 1 1 0; }
+  #ecran-question.q-okane > .choix-mots .btn { flex: 1 1 0; padding: 0 .15em; font-size: clamp(.95rem, 4.9vw, 1.3rem); letter-spacing: -.02em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .okane-piece.suggeree svg, .okane-piece.comptee .okane-cumul, .okane-nb, .okane-total, .okane-barres, .okane-barre-fond i { animation: none; }

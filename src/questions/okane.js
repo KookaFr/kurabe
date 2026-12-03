@@ -88,7 +88,7 @@ const ARTICLES = [
   { e: '🧸', nom: 'ぬいぐるみ', min: 500, max: 1000 },
 ];
 // Une chose qui peut coûter ce prix (sauf celles à éviter).
-function articlePour(prix, sauf = []) {
+export function articlePour(prix, sauf = []) {
   const ok = ARTICLES.filter((a) => prix >= a.min && prix <= a.max && !sauf.includes(a.nom));
   if (ok.length) return choisir(ok);
   const autres = ARTICLES.filter((a) => !sauf.includes(a.nom));

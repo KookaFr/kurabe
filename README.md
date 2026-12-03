@@ -142,6 +142,15 @@ L'argent de tous les jours, pour faire ses courses seul. Les pièces (1, 5, 10, 
 
 Les textes de ces aides sont modifiables (groupe « おかね » de l'espace parents).
 
+## ならべよう / Ranger dans l'ordre
+
+Trois activités (ながさ, かず, おかね) : ranger 3 puis 4 choses du plus petit au plus grand (ou l'inverse, si « court » est permis) — des objets (みじかい じゅんに), des nombres (ちいさい じゅんに), des prix (やすい じゅんに). On sait déjà trouver « le plus long parmi trois » ; ranger, c'est recommencer avec ce qui reste : « いちばん みじかいのは どれ？ », puis « のこりで いちばん みじかいのは どれ？ ». L'élève touche la bonne chose : elle glisse dans la rangée numérotée (1, 2, 3, 4), la voix dit sa mesure (« 5 cm。 ») et demande la suivante ; la dernière se range toute seule.
+
+- Longueurs : la rangée se construit en escalier au-dessus des objets qui restent. D'abord ils partent du même bord, ensuite non (il faut regarder les deux bouts).
+- Nombres et prix : des cases 1 à 4 avec le sens (« ちいさい → おおきい », « やすい → たかい »), puis « ＜ » entre les cases remplies. Pièges : 34 / 43, 9 / 12, 98 円 / 105 円.
+- Erreur ou わからない : 1re aide, les objets s'alignent à gauche et leurs bouts sont marqués (« はしを そろえたよ。 みぎの はしを くらべて… ») ; pour les nombres et les prix, une droite des nombres où chacun est placé (« ひだりに あるほど すうじが 小さい ») ; 2e aide, la bonne chose s'entoure d'un halo orange (« いちばん みじかいのは これ。 »). Ensuite, わからない range le reste.
+- À la fin : les cm de chaque objet sur l'escalier, ou 16 ＜ 20 ＜ 26 ＜ 32, et « みじかい じゅんに、 5 cm、 8 cm、 12 cm。 だんだん ながく なるね。 ».
+
 ## 「目もりって なに？」 / Les graduations expliquées
 
 Une carte illustrée, lue à voix haute, en 4 étapes : une はかり (ou une カップ) agrandie ; 1. les traits sont les 目もり ; 2. les grands 目もり portent des nombres ; 3. les petits 目もり, comptés un par un à partir de 100 (110, 120, 130) ; 4. une lecture complète (l'aiguille ou l'eau arrive sur 130 : « 100と、 ちいさい 目もり 3つ »). On l'ouvre par le bouton 🔍「目もり？」 dans le coin de la scène (はかりを よもう, はかりの よみかた, はかって みよう, はかって いれよう), en touchant le mot 目もり (souligné, avec un « ? ») dans une consigne ou une aide, et elle s'ouvre toute seule la première fois qu'on lance 「はかりを よもう」 ou 「はかって いれよう」.
@@ -205,6 +214,7 @@ Pas d'outil de construction : `index.html` charge `src/app.js` comme module ES, 
 - `src/accueil.js` : onglets, liste des activités et leurs cartes.
 - `src/questions/session.js` : une série de questions (affichage, réponses, aides, « わからない », question suivante).
 - `src/questions/longueurs.js`, `src/questions/mv.js` (おもさ・かさ), `src/questions/kazu.js` : génération, phrases et rendu des questions de chaque onglet.
+- `src/questions/ordre.js` : ならべよう (ranger 3 ou 4 longueurs, nombres ou prix ; aides, droite des nombres).
 - `src/questions/okane.js` : l'onglet おかね (pièces dessinées, いくら？, どっちが たかい？, たりる？, はらって みよう).
 - `src/questions/regle.js` : « ものさしで はかろう » (la règle en bois, l'objet posé dessus, les aides qui le font glisser au 0 et comptent les cm).
 - `src/etude/etude.js`, `src/etude/ruban.js`, `src/etude/verre.js` : べんきょう (le ruban sur la règle, le verre doseur).

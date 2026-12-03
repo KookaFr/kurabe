@@ -11,7 +11,7 @@ import { demarrer } from './questions/session.js';
 import { ecrireReglages, reglages } from './reglages.js';
 import { activable } from './tactile.js';
 import {
-  html, ICHIBAN, K, KARU, lecture, ME, MI, MIJIKA, NAGA, OMO, ONAJI, OO_I, OOKI, SAGA, SUJI, SUKU, TEHON, V,
+  CHIISA, html, ICHIBAN, K, KARU, lecture, ME, MI, MIJIKA, NAGA, OMO, ONAJI, OO_I, OOKI, SAGA, SUJI, SUKU, TEHON, V,
 } from './texte.js';
 import { parler } from './voix.js';
 
@@ -45,6 +45,7 @@ export const ACTIVITES = [
   { n: 1, titre: ['どっちが ', NAGA, 'い？'], sous: ['やさしい'], fr: 'Lequel est le plus long ? (facile)', barres: [1, 0.42] },
   { n: 2, titre: ['どっちが ', NAGA, 'い？'], sous: ['むずかしい'], fr: 'Lequel est le plus long ? (difficile)', barres: [1, 0.86] },
   { n: 3, titre: [ICHIBAN, ' ', NAGA, 'いのは？'], sous: ['3つから えらぶ'], fr: 'Le plus long parmi trois', barres: [0.62, 1, 0.8] },
+  { n: 51, titre: ['ならべよう'], sous: [MIJIKA, 'い じゅんに'], fr: 'Ranger 3 ou 4 objets du plus court au plus long (ou l’inverse)', barres: 'ordre-nagasa' },
   { n: 4, titre: ['ことばで いおう'], sous: [V('〇〇は △△より …', 'なになには なになにより')], fr: 'La phrase « A は B より 長い »', barres: [1, 0.55] },
   { n: 5, titre: [TEHON, 'と ', ONAJI, 'じ'], sous: [ONAJI, 'じ ', NAGA, 'さを さがす'], fr: 'Même longueur que le modèle', barres: 'tehon' },
   { n: 46, titre: ['ものさしで はかろう'], sous: ['なん cm？ はしは 0？'], fr: 'Lire une règle : un objet posé sur la règle, combien de cm ? (d’abord depuis 0, puis le piège : l’objet ne part pas de 0)', barres: 'monosashi' },
@@ -59,6 +60,7 @@ export const ACTIVITES = [
   { n: 36, theme: 'kazu', titre: ['よみかた'], sous: [SUJI, 'と ひらがな'], fr: 'Lire les nombres : chiffre → hiragana, hiragana → chiffre', barres: 'k-lire' },
   { n: 37, theme: 'kazu', titre: ['10の まとまり'], sous: ['10ずつ かぞえる'], fr: 'Compter des jetons rangés par 10 (11 à 99)', barres: 'k-dizaines' },
   { n: 38, theme: 'kazu', titre: ['どっちが ', OOKI, 'きい？'], sous: [SUJI, 'を くらべる'], fr: 'Comparer deux nombres (1 à 100)', barres: 'k-comparer' },
+  { n: 52, theme: 'kazu', titre: ['ならべよう'], sous: [CHIISA, 'さい じゅんに'], fr: 'Ranger 3 ou 4 nombres du plus petit au plus grand (ou l’inverse)', barres: 'ordre-kazu' },
   { n: 42, theme: 'kazu', titre: ['かぞえかた'], sous: [V('〜こ、 〜ひき、 〜ほん', 'こ、 ひき、 ほん')], fr: 'Les compteurs (助数詞) : choisir 〜こ, 〜ひき, 〜ほん… selon la chose, puis la bonne lecture (いっぽん, さんぼん, ろっぽん…)', barres: 'k-compteur' },
   { n: 39, theme: 'kazu', etude: 'lecon-kazu1', titre: ['1から 10まで'], sous: ['いち、 に、 さん…'], fr: 'べんきょう : compter jusqu’à 10 avec le cadre de 10 (et la lecture en hiragana)', barres: 'k-lecon1' },
   { n: 40, theme: 'kazu', etude: 'lecon-kazu2', titre: ['10より ', OOKI, 'きい かず'], sous: ['10の まとまりで 100まで'], fr: 'べんきょう : de 11 à 100 avec les « 10の まとまり » (cadres de 10 pleins), comptés par 10', barres: 'k-lecon2' },
@@ -96,6 +98,7 @@ export const ACTIVITES = [
   { n: 44, theme: 'kasa', etude: 'lecon-maze', titre: ['まぜて みよう'], sous: ['いろが かわる？ かさは？'], fr: 'べんきょう : mélanger deux liquides (couleurs, かさの たしざん, こい・うすい)', barres: 'lecon-maze' },
   { n: 47, theme: 'okane', titre: ['いくら？'], sous: ['おかねを かぞえる'], fr: 'Compter des pièces (et le billet de 1000 円) : du plus grand au plus petit, en cumulant', barres: 'o-ikura' },
   { n: 48, theme: 'okane', titre: ['どっちが たかい？'], sous: ['ねだんを くらべる'], fr: 'Comparer deux prix (plus cher, moins cher), avec l’aide chiffre par chiffre', barres: 'o-takai' },
+  { n: 53, theme: 'okane', titre: ['やすい じゅんに'], sous: ['ねだんを ならべる'], fr: 'Ranger 3 ou 4 prix du moins cher au plus cher (ou l’inverse)', barres: 'ordre-okane' },
   { n: 49, theme: 'okane', titre: ['たりる？'], sous: ['この おかねで かえる？'], fr: 'A-t-on assez d’argent pour acheter ? (piège : beaucoup de petites pièces ne font pas beaucoup)', barres: 'o-tariru' },
   { n: 50, theme: 'okane', titre: ['はらって みよう'], sous: ['ちょうど はらう'], fr: 'Payer le prix juste en touchant les pièces du porte-monnaie', barres: 'o-harau' },
   { n: 34, theme: 'kasa', groupe: 'culture', etude: 'lecon-gou', titre: ['ごうと しょう'], sous: ['おこめの カップ'], fr: 'ね、しっていた？ 合 et 升 : 1 合 ＝ 180 mL (le riz), 1 升 ＝ 1,8 L', barres: 'lecon-gou' },
@@ -124,7 +127,7 @@ const NIVEAUX = {
   35: 1, 36: 1, 37: 2, 38: 2, 42: 3,
   25: 1, 14: 2, 15: 2, 29: 3, 16: 3, 17: 3, 13: 1,
   19: 1, 20: 2, 21: 2, 22: 3, 23: 3,
-  47: 1, 48: 2, 49: 2, 50: 3,
+  47: 1, 48: 2, 49: 2, 50: 3, 51: 2, 52: 2, 53: 2,
 };
 // La couleur du thème (かず bleu, ながさ vert d'eau, おもさ orange, かさ violet) : [data-matiere] dans kurabe.css.
 const colorer = (cle) => { document.querySelector('.app').dataset.matiere = cle; };
@@ -220,6 +223,15 @@ function contenuActiviteMV(code) {
       return [14, 74].map((x0) => `<rect x="${x0}" y="6" width="54" height="54" rx="4" style="fill:none;stroke:var(--o4);stroke-width:1.5"/>`
         + Array.from({ length: 100 }, (_, j) => `<circle cx="${x0 + 3.2 + (j % 10) * 5.2}" cy="${9.2 + Math.floor(j / 10) * 5.2}" r="2" style="fill:var(--o4)"/>`).join('')).join('')
         + `<text x="146" y="44" style="${texte};font-size:28px">200</text>`;
+    case 'ordre-nagasa':
+      return [0, 1, 2].map((k) => `<rect x="12" y="${6 + k * 20}" width="${70 + k * 70}" height="14" rx="3" style="fill:var(--o${[2, 5, 4][k]})"/>`
+        + `<text x="${92 + k * 70}" y="${18 + k * 20}" style="${texte};font-size:14px">${k + 1}</text>`).join('');
+    case 'ordre-kazu':
+      return `<text x="10" y="44" style="${texte};font-size:28px">3 ＜ 8 ＜ 12</text>`;
+    case 'ordre-okane':
+      return [30, 80, 150].map((v, k) => `<rect x="${6 + k * 82}" y="20" width="62" height="28" rx="6" style="fill:#fff3b0;stroke:#9c7516;stroke-width:2"/>`
+        + `<text x="${37 + k * 82}" y="40" text-anchor="middle" style="${texte};font-size:17px">${v}円</text>`
+        + (k < 2 ? `<text x="${70 + k * 82}" y="40" style="${texte};font-size:14px">＜</text>` : '')).join('');
     case 'o-ikura':
       return `${carteYen(30, 34, 100, 26)}${carteYen(84, 36, 10, 22)}${carteYen(130, 36, 10, 22)}${carteYen(170, 38, 1, 18)}`
         + `<text x="196" y="46" style="${texte}">？</text>`;

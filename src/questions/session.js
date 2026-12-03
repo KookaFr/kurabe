@@ -15,6 +15,9 @@ import { conversionMontree, elementConversion, etapeConversion, etapesConversion
 import { elementExemples, exemplesDe, phraseExemples } from './exemples.js';
 import { etapesRegle, faireRegle, messageRegle, remplirChoixRegle, rendreRegle } from './regle.js';
 import {
+  avancerAideOrdre, completerOrdre, ditPlace, messageOrdre, placerOrdre, presqueOrdre, prochainOrdre, rendreOrdre,
+} from './ordre.js';
+import {
   avancerAideOkane, etapesOkane, faireOkane, presqueOkane, remplirChoixOkane, resteAideOkane,
 } from './okane.js';
 import {
@@ -32,7 +35,7 @@ import {
 import { reglages } from '../reglages.js';
 import { activable } from '../tactile.js';
 import { htmlMots, lecture, nombreUnite, PHRASES, segU, segValeur, segValeurLue, TEHON, versParole } from '../texte.js';
-import { parler, paroles, sons } from '../voix.js';
+import { note, parler, paroles, sons } from '../voix.js';
 
 /* ----- Série de questions ----- */
 
@@ -139,7 +142,7 @@ export function rendreQuestion() {
 
   const etabli = $('etabli');
   etabli.replaceChildren();
-  etabli.classList.remove('libre', 'nombres', 'scene-mv', 'avec-conv', 'scene-regle');
+  etabli.classList.remove('libre', 'nombres', 'scene-mv', 'avec-conv', 'scene-regle', 'scene-ordre');
   etabli.classList.toggle('sans-noms', !reglages.noms && q.type !== 'phrase');
   reinitialiserLongueurs();
   reinitialiserCibles();
@@ -148,6 +151,12 @@ export function rendreQuestion() {
   if (q.type === 'regle') {
     remplirChoixRegle(q);
     rendreRegle(q, etabli);
+    majBoutonAide();
+    return;
+  }
+  // ならべよう : la rangée numérotée et ce qui reste à ranger (longueurs, nombres, prix).
+  if (q.type === 'ordre') {
+    rendreOrdre(q, etabli);
     majBoutonAide();
     return;
   }
@@ -364,6 +373,10 @@ export function avancerAide() {
 export function repondre(reponse) {
   const q = courante();
   if (q.resolu || q.essais.has(reponse)) return;
+  if (q.type === 'ordre') {
+    repondreOrdre(q, reponse);
+    return;
+  }
 
   if (reponse === q.bonne) {
     sons.succes();
@@ -392,6 +405,32 @@ export function repondre(reponse) {
   donnerAide(q, debut, reponse);
 }
 
+// ならべよう : on touche la plus petite (ou la plus grande) de ce qui reste. Juste : elle glisse dans la
+// rangée, la voix dit sa mesure et demande la suivante. Faux : l'aide avance (alignés / droite, puis la bonne).
+function repondreOrdre(q, id) {
+  if (q.ordre.includes(id)) return;
+  if (id !== prochainOrdre(q)) {
+    sons.oups();
+    noterFaute(q);
+    donnerAide(q, presqueOrdre(q, id) ? tp('presque') : tp('encore'), id);
+    return;
+  }
+  placerOrdre(q, id);
+  if (q.ordre.length === q.items.length) {
+    sons.succes();
+    resoudre(q, [...PHRASES.seikai, ...explication(q)], true);
+    return;
+  }
+  note(784, { duree: 0.14, volume: 0.12 });
+  libererRetour();
+  deroulement += 1;
+  rendreQuestion();
+  const m = [...ditPlace(q, id), '。 ', ...consigneDe(q)];
+  $('retour').innerHTML = htmlMots(m);
+  $('retour').classList.remove('ok');
+  parlerPuisRelancer(m, q);
+}
+
 // Les pièges qu'on reconnaît (pour le suivi des parents et de l'enseignant).
 function piegeDe(q, reponse) {
   if (q.type === 'regle' && q.debut && reponse === q.debut + q.L) return 'bout';
@@ -412,7 +451,7 @@ function resteUneAide(q) {
   return ((q.type === 'nombre' || q.type === 'mesures' || q.theme === 'kazu') && q.aide < q.aideMax)
     || (q.type === 'libre' && !q.aligne) || (q.type === 'transvaser' && q.etape === 'avant')
     || (q.type === 'devine' && q.etape === 'devine') || (q.type === 'regle' && q.aide < q.aideMax)
-    || (q.theme === 'okane' && resteAideOkane(q));
+    || (q.theme === 'okane' && resteAideOkane(q)) || (q.type === 'ordre' && q.aide < q.aideMax);
 }
 
 // « おしい » n'est vrai que si la réponse était presque juste (14 pour 15, deux longueurs très proches) ;
@@ -439,6 +478,7 @@ function presque(q, reponse) {
 function resoudre(q, message, trouve) {
   libererRetour();
   noterResolue(q, trouve);
+  if (q.type === 'ordre' && !trouve) completerOrdre(q);
   q.resolu = true;
   q.preuve = true;
   q.montree = !trouve;
@@ -458,12 +498,12 @@ function resoudre(q, message, trouve) {
   parler(dit);
   // Même trouvé du premier coup, on montre pourquoi c'est juste.
   if ((q.type === 'nombre' || q.type === 'mesures') && q.aide < q.aideMax) q.aide = q.aideMax;
-  if (q.type === 'nombre' || q.type === 'mesures' || q.type === 'regle') rendreQuestion();
+  if (q.type === 'nombre' || q.type === 'mesures' || q.type === 'regle' || q.type === 'ordre') rendreQuestion();
   rendreApresReponse();
   if (q.type === 'libre') {
     q.indices = true;
     if (q.aligne) afficherPreuve(); else aligner();
-  } else if (!q.exemplesVus && q.type !== 'regle') {
+  } else if (!q.exemplesVus && q.type !== 'regle' && q.type !== 'ordre') {
     afficherPreuve();
   }
   majBoutonAide();
@@ -475,6 +515,20 @@ function resoudre(q, message, trouve) {
 function donnerAide(q, debut, erreur) {
   q.indices = true;
   noterAide(q);
+  // ならべよう : les objets s'alignent (ou les nombres vont sur une droite), puis la bonne chose s'allume.
+  if (q.type === 'ordre') {
+    avancerAideOrdre(q);
+    deroulement += 1;
+    libererRetour();
+    rendreQuestion();
+    const m = [...debut, ...sansOshii(messageOrdre(q), debut.length > 0)];
+    $('retour').innerHTML = htmlMots(m);
+    $('retour').classList.remove('ok');
+    parlerPuisRelancer(m, q);
+    rendreApresReponse(erreur);
+    majBoutonAide();
+    return;
+  }
   if (erreur !== undefined) q.erreur = erreur;
   let message = q.type === 'tehon' ? PHRASES.oshiiTehon : PHRASES.oshii;
   if (q.type === 'libre') message = PHRASES.oshiiSoroe;
@@ -696,7 +750,7 @@ export function nePasSavoir() {
 function rendreApresReponse(erreur) {
   const q = courante();
   rendreProgression();
-  if (estMV(q) || q.type === 'regle') {
+  if (estMV(q) || q.type === 'regle' || q.type === 'ordre') {
     cibles.forEach((c) => {
       c.el.classList.toggle('juste', q.resolu && c.index === q.bonne);
       c.el.classList.toggle('essaye', q.essais.has(c.index));

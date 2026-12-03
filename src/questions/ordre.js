@@ -15,7 +15,7 @@ import { $, aleatoire, choisir, entier, melanger } from '../outils.js';
 import { reglages } from '../reglages.js';
 import { tp } from '../textes-perso.js';
 import {
-  CHIISA, html, MIJIKA, NAGA, nombreUnite, nombreYomi, OOKI, segCm, segU,
+  CHIISA, html, MIJIKA, NAGA, nombreUnite, nombreYomi, OOKI, segCm, segU, uniteHtml,
 } from '../texte.js';
 import { cible } from './mv.js';
 import { articlePour } from './okane.js';
@@ -255,7 +255,7 @@ function rendreCartes(q, zone, W, H) {
     el.className = 'ordre-carte';
     el.dataset.id = x.id;
     el.innerHTML = okane
-      ? `<span class="ordre-emoji">${dessinObjet(x.article.e)}</span><span class="ordre-nom">${html([x.article.nom])}</span><span class="okane-prix">${nombreUnite(x.v, 'yen')}</span>`
+      ? `<span class="ordre-emoji">${dessinObjet(x.article.e)}</span><span class="ordre-nom">${html([x.article.nom])}</span><span class="okane-prix">${x.v}<span class="u">${uniteHtml('yen')}</span></span>`
       : nombreYomi(x.v);
     return el;
   };
@@ -303,18 +303,20 @@ function rendreCartes(q, zone, W, H) {
 
 // Tout doit tenir : les cartes rapetissent (--c) tant que ça dépasse ; petites, les prix n'écrivent plus le nom.
 function ajusterCartes(zone, W, H, c) {
-  zone.classList.toggle('compacte', c < 70);
+  zone.classList.toggle('compacte', c < 86);
   const depasse = () => {
     const r = [...zone.children].map((x) => x.getBoundingClientRect());
     const haut = Math.min(...r.map((b) => b.top));
     const bas = Math.max(...r.map((b) => b.bottom));
     return bas - haut > H - 2 || r.some((b) => b.width > W + 1) || zone.scrollWidth > W + 1;
   };
+  // Les prix ont besoin d'un peu de largeur (« 200円 » doit tenir sur la carte).
+  const min = zone.classList.contains('ordre-okane') ? 54 : 36;
   let x = c;
-  while (x > 36 && depasse()) {
+  while (x > min && depasse()) {
     x -= 4;
     zone.style.setProperty('--c', `${x}px`);
-    zone.classList.toggle('compacte', x < 70);
+    zone.classList.toggle('compacte', x < 86);
   }
 }
 

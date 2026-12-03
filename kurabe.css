@@ -2877,11 +2877,13 @@ button.ordre-carte:focus-visible { outline: 3px solid var(--action); outline-off
 .ordre-carte .nb-yomi { font-size: max(11px, calc(var(--c) * .14)); }
 .ordre-emoji { font-size: calc(var(--c) * .38); line-height: 1.1; }
 .ordre-nom { font-size: clamp(.72rem, calc(var(--c) * .13), 1rem); font-weight: 700; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.ordre-carte .okane-prix { padding: 1px 6px; font-size: clamp(.85rem, calc(var(--c) * .17), 1.4rem); }
+.ordre-carte .okane-prix { padding: 1px 5px; font-size: clamp(.8rem, calc(var(--c) * .16), 1.4rem); }
 .ordre-okane.compacte .ordre-nom { display: none; }
-.ordre-okane.compacte .ordre-carte { min-height: calc(var(--c) * 1.05); padding: 4px 2px; }
+.ordre-okane.compacte .ordre-carte { min-height: calc(var(--c) * 1.05); padding: 3px 1px; }
 .ordre-okane.compacte .ordre-case { min-height: calc(var(--c) * 1.05); }
-.ordre-okane.compacte .ordre-carte .okane-prix { padding: 0 3px; font-size: max(.75rem, calc(var(--c) * .2)); }
+.ordre-okane.compacte .ordre-carte .okane-prix { padding: 0 2px; font-size: max(10px, calc(var(--c) * .2)); letter-spacing: -.03em; }
+.ordre-okane.compacte .ordre-signe { font-size: 1rem; }
+.ordre-okane.compacte .okane-prix .u { font-size: .78em; }
 .ordre-okane.compacte .ordre-emoji { font-size: calc(var(--c) * .45); }
 .ordre-droite { display: flex; justify-content: center; animation: apparaitre .45s ease both; }
 .ordre-droite svg { display: block; max-width: 100%; height: auto; overflow: visible; }

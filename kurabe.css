@@ -276,6 +276,9 @@ rt { font-size: max(.6em, 11px); letter-spacing: 0; }
 }
 
 .btn-parents span { font-size: .75em; font-weight: 400; color: var(--encre-douce); }
+/* Appui maintenu : le téléphone ne doit pas transformer un petit glissement en défilement (ce qui annulait l'appui). */
+.btn-parents { touch-action: none; }
+.btn-parents.trop-court span { color: var(--action); font-weight: 700; }
 
 .activites {
   flex: 1;

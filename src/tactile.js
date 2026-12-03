@@ -10,7 +10,10 @@ import { lectureActive, lireElement, modeLecture } from './voix.js';
 let derniereActivation = -Infinity;
 let derniereActivationEl = null;
 
-export function activable(el, action, { duree = null, garde = true, lire = true } = {}) {
+// tolerance : de combien le doigt peut glisser pendant un appui maintenu ; tropCourt : appelé si l'on lâche trop tôt.
+export function activable(el, action, {
+  duree = null, garde = true, lire = true, tolerance = null, tropCourt = null,
+} = {}) {
   let suivi = null;
   let dernierPointeur = -Infinity;
 
@@ -42,6 +45,8 @@ export function activable(el, action, { duree = null, garde = true, lire = true 
     suivi = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, attente };
     el.classList.add('en-appui');
     if (attente > 0) {
+      // Le doigt reste « à » l'élément même s'il glisse un peu (sinon le téléphone peut annuler l'appui).
+      try { el.setPointerCapture(ev.pointerId); } catch { /* rien */ }
       el.style.setProperty('--duree', `${attente}ms`);
       el.classList.add('appui-long');
       suivi.minuteur = setTimeout(() => {
@@ -53,8 +58,8 @@ export function activable(el, action, { duree = null, garde = true, lire = true 
   });
 
   el.addEventListener('pointermove', (ev) => {
-    const tolerance = Math.max(30, Math.min(el.offsetWidth, el.offsetHeight) * 0.5);
-    if (suivi && ev.pointerId === suivi.id && Math.hypot(ev.clientX - suivi.x, ev.clientY - suivi.y) > tolerance) terminer();
+    const marge = tolerance ?? Math.max(30, Math.min(el.offsetWidth, el.offsetHeight) * 0.5);
+    if (suivi && ev.pointerId === suivi.id && Math.hypot(ev.clientX - suivi.x, ev.clientY - suivi.y) > marge) terminer();
   });
 
   el.addEventListener('pointerup', (ev) => {
@@ -64,6 +69,8 @@ export function activable(el, action, { duree = null, garde = true, lire = true 
     if (immediat) {
       dernierPointeur = performance.now();
       declencher();
+    } else if (tropCourt) {
+      tropCourt();
     }
   });
 

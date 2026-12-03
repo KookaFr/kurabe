@@ -60,7 +60,21 @@ activable($('etude-quitter'), () => { rendreAccueil(); montrer('accueil'); });
 activable($('etude-suivant'), suivantEtude);
 installerGestesEtude();
 
-activable($('btn-parents'), () => { rendreParents(); montrer('parents'); }, { duree: 2000, garde: false, lire: false });
+// L'espace parents : un appui maintenu d'une seconde (l'élève n'y entre pas par hasard). Le doigt peut glisser
+// un peu ; lâché trop tôt, le bouton le dit (en kanji, pour l'adulte) au lieu de ne rien faire.
+const boutonParents = $('btn-parents');
+let minuteurParents = 0;
+const parentsTropCourt = () => {
+  const indice = boutonParents.querySelector('span');
+  if (!indice) return;
+  clearTimeout(minuteurParents);
+  boutonParents.classList.add('trop-court');
+  indice.textContent = '1秒 長押し';
+  minuteurParents = setTimeout(() => { boutonParents.classList.remove('trop-court'); indice.textContent = 'ながおし'; }, 2000);
+};
+activable(boutonParents, () => { rendreParents(); montrer('parents'); }, {
+  duree: 1000, garde: false, lire: false, tolerance: 80, tropCourt: parentsTropCourt,
+});
 $('btn-fermer-parents').addEventListener('click', () => { rendreAccueil(); montrer('accueil'); });
 
 installerBoutonsLire();

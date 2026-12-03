@@ -149,11 +149,14 @@ export const numeroAffiche = (a) => ordreTheme(themeDe(a)).indexOf(a) + 1;
 
 /* ----- Accueil ----- */
 
-// Un prix sur une carte : « 120円 » en mode kanji, « 120えん » en hiragana (un peu plus petit, pour tenir).
+// Un prix sur une carte : « 120円 », avec えん en petit au-dessus du 円 (comme des furigana).
+// L'étiquette reste jaune pâle en mode sombre : son texte est toujours foncé (--encre-matiere).
 const prixCarte = (x, cx, y, taille) => {
-  const kanji = reglages.ecriture === 'kanji';
-  // L'étiquette reste jaune pâle en mode sombre : son texte est toujours foncé (--encre-matiere).
-  return `<text x="${cx}" y="${y}" text-anchor="middle" style="fill:var(--encre-matiere);font-weight:700;font-size:${taille}px">${x}${kanji ? '円' : '<tspan style="font-size:.62em">えん</tspan>'}</text>`;
+  const larg = String(x).length * taille * 0.58 + taille;   // les chiffres, puis 円
+  const xYen = cx + larg / 2 - taille / 2;
+  const style = 'fill:var(--encre-matiere);font-weight:700';
+  return `<text x="${cx}" y="${y}" text-anchor="middle" style="${style};font-size:${taille}px">${x}円</text>`
+    + `<text x="${xYen}" y="${y - taille * 0.92}" text-anchor="middle" style="${style};font-size:${Math.round(taille * 0.42)}px">えん</text>`;
 };
 // Une pièce de yen sur une carte : centre, valeur, rayon.
 const COULEURS_YEN = { 1: ['#e7eaed', '#98a1a8'], 5: ['#e3b843', '#9c7516'], 10: ['#c97f4c', '#84502c'], 50: ['#e0e4e7', '#8f989f'], 100: ['#d2d7db', '#858e95'], 500: ['#dcc068', '#977c2e'] };

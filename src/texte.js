@@ -15,10 +15,10 @@ export const V = (d, s) => ({ d, s });
 const LECTURES_UNITES = { g: 'グラム', kg: 'キログラム', ml: 'ミリリットル', l: 'リットル', cm: 'センチ', m: 'メートル', yen: 'えん' };
 const SYMBOLES_UNITES = { g: 'g', kg: 'kg', ml: 'mL', l: 'L', cm: 'cm', m: 'm', yen: '円' };
 export function uniteHtml(u) {
-  // 円 : un kanji (avec えん au-dessus) ; en mode hiragana, « えん », dans une balise qui permet de l'écrire plus
-  // petit là où la place compte (boutons, étiquettes de prix) : il prend alors à peu près la place d'un 円.
-  // (Balise sans espace : htmlMots() coupe le texte aux espaces.)
-  if (u === 'yen') return reglages.ecriture === 'kanji' ? '<ruby>円<rt>えん</rt></ruby>' : '<yen-k>えん</yen-k>';
+  // 円 : toujours le kanji, avec えん au-dessus, comme sur les étiquettes des magasins (même en mode hiragana :
+  // l'élève apprend à le reconnaître, et il prend la place d'un seul caractère). Dans les phrases en mode
+  // hiragana, html() écrit « えん » (voir plus bas).
+  if (u === 'yen') return '<ruby>円<rt>えん</rt></ruby>';
   const sym = SYMBOLES_UNITES[u] || u;
   if (reglages.lireUnites === false || !LECTURES_UNITES[u]) return echapper(sym);
   // Sans espace dans la balise : htmlMots() coupe le texte aux espaces.
@@ -39,6 +39,8 @@ export function html(segments) {
     if (typeof s === 'string' || typeof s === 'number') return pionsColores(echapper(s));
     // Mot qu'on peut toucher pour une explication (<aide-memori>, sans espace : voir htmlMots).
     if (s.mot) return `<aide-${s.mot}>${html(s.segs)}</aide-${s.mot}>`;
+    // Un prix dans une phrase, en mode hiragana : « 120えん » ; ailleurs (étiquettes, égalités : s.note), 円 et えん au-dessus.
+    if (s.u === 'yen' && !s.note && !s.lu && reglages.ecriture !== 'kanji') return `${echapper(String(s.x))}えん`;
     if (s.u) return s.lu ? nombreLuUnite(s.x, s.u) : nombreUnite(s.x, s.u);
     if (s.d !== undefined) return echapper(s.d);
     if (reglages.ecriture === 'kanji' && s.k) return `<ruby>${echapper(s.k)}<rt>${echapper(s.y)}</rt></ruby>`;
@@ -127,6 +129,8 @@ export const cmTexte = (x) => String(Math.round(x * 10) / 10);
 export const segCm = (x) => segUnite(cmTexte(x), 'cm');
 
 export const segU = (x, u) => segUnite(x, u);
+// Un prix écrit comme sur une étiquette (円 avec えん au-dessus), même dans un texte en hiragana : les égalités.
+export const segPrix = (x) => ({ ...segUnite(x, 'yen'), note: true });
 
 /* ----- Lire ce qu'on touche (pour qui ne lit pas) -----
    - Toucher une phrase (consigne, explication, rappel, égalité, nom d'un objet) : elle est lue seule.

@@ -49,7 +49,8 @@ export function svgPiece(v) {
       + '<rect x="2" y="2" width="186" height="96" rx="7" fill="#d5e4ef" stroke="#56809f" stroke-width="3"/>'
       + '<circle cx="142" cy="50" r="30" fill="#e9f1f7" stroke="#97b4c9" stroke-width="2"/>'
       + '<text x="16" y="46" font-size="36" font-weight="800" fill="#1d2427">1000</text>'
-      + `<text x="18" y="84" font-size="${reglages.ecriture === 'kanji' ? 26 : 18}" font-weight="700" fill="#1d2427">${reglages.ecriture === 'kanji' ? '円' : 'えん'}</text></svg>`;
+      + '<text x="31" y="62" text-anchor="middle" font-size="11" font-weight="700" fill="#1d2427">えん</text>'
+      + '<text x="18" y="88" font-size="26" font-weight="700" fill="#1d2427">円</text></svg>';
   }
   const p = PIECES[v];
   const chiffres = String(v).length;

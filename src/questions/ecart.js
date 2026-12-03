@@ -16,7 +16,7 @@ import { $, choisir, entier, melanger } from '../outils.js';
 import { reglages } from '../reglages.js';
 import { tp } from '../textes-perso.js';
 import {
-  html, htmlMots, nombreUnite, segCm, segU, V, yomiNombre,
+  html, htmlMots, nombreUnite, segCm, segPrix, segU, V, yomiNombre,
 } from '../texte.js';
 import { cible } from './mv.js';
 import { articlePour, svgPiece } from './okane.js';
@@ -294,7 +294,7 @@ function rendreManque(q, zone, W, H) {
         + `<i style="width:${Math.max(4, (x / q.prix) * larg)}px"></i>${manque}</span><b>${nombreUnite(x, 'yen')}</b>`;
       barres.append(ligne);
     });
-    zone.append(barres, egalite([segU(q.prix, 'yen'), ' − ', segU(q.avoir, 'yen'), ' ＝ ', segU(q.bonne, 'yen')]));
+    zone.append(barres, egalite([segPrix(q.prix), ' − ', segPrix(q.avoir), ' ＝ ', segPrix(q.bonne)]));
   }
   // Tout tient : les pièces rapetissent ; s'il le faut, la chose s'efface (son prix est écrit sur la barre ねだん).
   const depasse = () => {

@@ -2879,7 +2879,7 @@ button.ordre-carte { cursor: pointer; touch-action: manipulation; }
 button.ordre-carte:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
 .ordre-case .ordre-carte { width: 100%; min-height: 0; border: none; background: transparent; }
 .ordre-carte .nb-chiffre { font-size: calc(var(--c) * .4); line-height: 1; }
-.ordre-carte .nb-yomi { font-size: max(11px, calc(var(--c) * .14)); }
+.ordre-carte .nb-yomi { max-width: 100%; font-size: max(11px, calc(var(--c) * .14)); white-space: normal; word-break: keep-all; text-align: center; }
 .ordre-emoji { font-size: calc(var(--c) * .38); line-height: 1.1; }
 .ordre-nom { font-size: clamp(.72rem, calc(var(--c) * .13), 1rem); font-weight: 700; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ordre-carte .okane-prix { padding: 1px 5px; font-size: clamp(.8rem, calc(var(--c) * .16), 1.4rem); }

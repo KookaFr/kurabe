@@ -217,6 +217,7 @@ export const chiffresColores = (n) => {
 };
 // La lecture peut passer à la ligne entre les mots (なな／じゅう／よん), jamais au milieu d'un mot.
 const yomiCoupable = (n) => {
+  if (n > 10 && n < 20) return `じゅう<wbr>${YOMI_UN[n % 10]}`;   // じゅう／きゅう
   if (!(n >= 20 && n < 100)) return yomiNombre(n);
   const dizaines = YOMI_DIX[Math.floor(n / 10)].replace(/じゅう$/, '<wbr>じゅう');   // きゅう／じゅう
   return n % 10 ? `${dizaines}<wbr>${YOMI_UN[n % 10]}` : dizaines;

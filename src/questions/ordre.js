@@ -4,10 +4,13 @@
    « いちばん みじかいのは どれ？ », puis « のこりで いちばん みじかいのは どれ？ »… Chaque chose touchée
    dans l'ordre glisse dans la rangée numérotée (1, 2, 3, 4) ; la dernière s'y range toute seule.
    Une erreur (ou わからない), longueurs : 1re aide, les objets s'alignent à gauche et leurs bouts sont marqués ;
-   2e aide, la bonne chose s'allume. Nombres et prix : 1re aide, « ２つずつ くらべよう » (la carte touchée contre
-   une qui gagne, puis, si l'on veut, toutes les autres contre la gagnante) ; 2e aide, des tours sur les cartes
-   (pièces de 10円, ou blocs de 10 et de 1) : plus c'est grand, plus la tour est haute ; 3e aide, la bonne
-   chose s'allume. À la fin : l'escalier des longueurs avec les cm, ou celui des tours, et 5 ＜ 8 ＜ 12.
+   2e aide, la bonne chose s'allume. Nombres et prix : aucune aide ne donne la réponse avant la dernière.
+   1re aide, l'outil : des tours sur toutes les cartes (pièces de 10円, ou blocs de 10 et de 1 ; plus c'est
+   grand, plus la tour est haute), et pourquoi la carte touchée n'est pas la bonne, en la comparant à une
+   autre qui la bat sans être la réponse (« 290と 150… だから アイスは いちばん やすく ない ») ; 2e aide,
+   « ２つずつ くらべよう » : l'enfant compare lui-même, deux par deux (jamais d'abord la touchée contre la
+   bonne) ; 3e aide, la bonne chose s'allume. Après chaque chose rangée, on repart de la 1re aide (les tours
+   restent). À la fin : l'escalier des longueurs avec les cm, ou celui des tours, et 5 ＜ 8 ＜ 12.
    ====================================================================== */
 
 import { couleurs, objetDessine, SORTES } from '../dessins.js';
@@ -105,9 +108,11 @@ export function placerOrdre(q, id) {
   q.ordre.push(id);
   if (restants(q).length === 1) q.ordre.push(restants(q)[0].id);
   // L'aide qui montre la bonne chose ne passe pas à la suivante (l'alignement et les tours, eux, restent).
-  q.aide = Math.min(q.aide, q.theme ? 2 : 1);
+  // Nombres et prix : on repart de la 1re aide (pourquoi celle-là n'est pas la bonne), sans la refaire pousser.
+  q.aide = Math.min(q.aide, q.theme ? 0 : 1);
   q.duel = null;
   q.battues = null;
+  q.comparees = null;
   delete q.chiffres;
   if (q.tours) q.tours = 'fini';
 }
@@ -129,16 +134,20 @@ export const nomOrdre = (q, id) => (q.theme === 'okane' ? [parId(q, id).article.
 // Gagne la plus grande (on range du plus grand) ou la plus petite.
 const gagnante = (q, a, b) => ((parId(q, a).v > parId(q, b).v) === (q.sens === 'moins') ? a : b);
 
-// Le 1er duel : la carte touchée contre la bonne ; sans carte touchée (わからない), les deux premières.
+// Le 1er duel ne donne pas la réponse : la carte touchée contre une autre qui n'est pas la bonne ; la bonne
+// n'arrive que s'il ne reste qu'elle. C'est l'enfant qui compare.
 export function commencerDuel(q, touchee) {
   const reste = q.items.filter((x) => !q.ordre.includes(x.id)).map((x) => x.id);
   const bonne = prochainOrdre(q);
-  const [a, b] = touchee && touchee !== bonne && reste.includes(touchee) ? [touchee, bonne] : reste;
+  // Celles qui sont pâles (on a déjà expliqué que ce n'étaient pas elles) ne reviennent pas.
+  const libres = reste.filter((id) => id !== bonne && !(q.battues && q.battues.has(id)));
+  const a = libres.includes(touchee) ? touchee : libres[0] || reste.find((id) => id !== bonne);
+  const b = libres.find((id) => id !== a) || bonne;
   q.duel = {
     a, b, file: reste.filter((id) => id !== a && id !== b), battues: [], gagnes: [], champion: null,
     etape: 'duel', premier: true, faute: 0, tours: false,
   };
-  q.tours = null;
+  q.comparees = null;
   delete q.chiffres;
 }
 export const gagnanteDuel = (q) => gagnante(q, q.duel.a, q.duel.b);
@@ -168,7 +177,7 @@ export function continuerDuel(q) {
 }
 // « もう いい » : retour à la question ; celles qui ont perdu restent pâles jusqu'à la prochaine rangée.
 export function arreterDuel(q) {
-  q.battues = new Set(q.duel.battues);
+  q.battues = new Set([...(q.battues || []), ...q.duel.battues]);
   q.duel = null;
   delete q.chiffres;
 }
@@ -185,24 +194,60 @@ export function phraseGagne(q, montre) {
   });
 }
 
-/* ----- Les tours (2e aide) : la voix et le geste ensemble ----- */
-export function etapesTours(q) {
-  const vars = { 形: mot(q), 高低: [q.sens === 'moins' ? 'たかい' : 'ひくい'] };
-  const question = { dire: tp('ordre.toursQuestion', vars), faire: 'fini', question: true };
-  if (q.theme === 'okane') {
-    return [
-      { dire: tp('ordre.piece'), faire: 'piece', nouveau: true },
-      { dire: tp('ordre.tourner'), faire: 'tourner', duree: 1500 },
-      { dire: tp('ordre.toursOkane', vars), faire: 'pile', duree: 1700, nouveau: true },
-      question,
-    ];
-  }
-  return [{ dire: tp('ordre.toursKazu', vars), faire: 'pile', duree: 1700, nouveau: true }, question];
+/* ----- Les tours (1re aide) : la voix et le geste ensemble -----
+   La pièce de 10円 de face puis couchée (une fois par séance), les tours qui poussent sur toutes les cartes,
+   puis pourquoi la carte touchée (q.fauteOrdre) n'est pas la bonne, et la question. Quand les tours sont déjà
+   là (après une chose rangée), seulement le pourquoi et la question. */
+let pieceVue = false;
+// La carte touchée, et une qui la bat sans être la bonne (la plus proche) ; null si elle était la bonne.
+function pourquoiPas(q) {
+  const r = restants(q);
+  const k = r.findIndex((x) => x.id === q.fauteOrdre);
+  if (k < 1) return null;
+  return { t: r[k], autre: k >= 2 ? r[k - 1] : null };
 }
-// Le geste ; true s'il faut redessiner (à la dernière étape, les tours sont déjà là : elles ne repoussent pas).
+export function etapesTours(q) {
+  const plus = q.sens === 'plus';
+  const okane = q.theme === 'okane';
+  const vars = { 形: mot(q), 高低: [plus ? 'ひくい' : 'たかい'] };
+  const etapes = [];
+  if (!toursVisibles(q)) {
+    if (okane && !pieceVue) {
+      pieceVue = true;
+      etapes.push(
+        { dire: tp('ordre.piece'), faire: 'piece', nouveau: true },
+        { dire: tp('ordre.tourner'), faire: 'tourner', duree: 1500 },
+      );
+    }
+    etapes.push({ dire: tp(okane ? 'ordre.toursOkane' : 'ordre.toursKazu', vars), faire: 'pile', duree: 1700, nouveau: true });
+  }
+  const p = pourquoiPas(q);
+  if (p) {
+    const pas = { 形く: okane ? [plus ? 'やすく' : 'たかく'] : plus ? [CHIISA, 'さく'] : [OOKI, 'きく'] };
+    const nom = (x) => (okane ? [x.article.nom] : [String(x.v)]);
+    const dire = !p.autre ? tp('ordre.pourquoiPlus', { あ: nom(p.t), ...vars, ...pas })
+      : tp(okane ? 'ordre.pourquoiPrix' : 'ordre.pourquoiKazu', {
+        あ: nom(p.t), い: nom(p.autre), 一: [segU(p.t.v, 'yen')], 二: [segU(p.autre.v, 'yen')], 数: String(p.autre.v),
+        大小: plus ? [CHIISA, 'さい'] : [OOKI, 'きい'], ...vars, ...pas,
+      });
+    etapes.push({ dire, faire: 'comparer', comparees: p.autre ? [p.t.id, p.autre.id] : [p.t.id], nouveau: true });
+  }
+  etapes.push({ dire: tp('ordre.toursQuestion', vars), faire: 'fini', question: true, nouveau: !p });
+  return etapes;
+}
+// Le geste ; true s'il faut redessiner. À la fin, la carte expliquée pâlit (ce n'est pas elle).
 export function faireTours(q, e) {
+  if (e.faire === 'comparer') {
+    q.tours = 'fini';
+    q.comparees = e.comparees;
+    return true;
+  }
   q.tours = e.faire;
-  return e.faire !== 'fini';
+  if (e.faire !== 'fini') return true;
+  const t = q.comparees && q.comparees[0];
+  q.comparees = null;
+  if (t) q.battues = new Set([...(q.battues || []), t]);
+  return Boolean(t);
 }
 
 /* ----- Phrases ----- */
@@ -426,14 +471,17 @@ function rendreCartes(q, zone, W, H) {
   }
   if (legende) zone.append(legendeTours(q, reste));
   const pile = document.createElement('div');
-  pile.className = `ordre-pile-cartes${tours ? ' avec-tours' : ''}`;
+  pile.className = `ordre-pile-cartes${tours ? ' avec-tours' : ''}${tours && okane ? ' avec-nombres' : ''}`;
   const montre = suivante(q);
   reste.forEach((x) => {
     const b = carteOrdre(q, x, true);
     if (montre === x.id) b.classList.add('montree');
     // Après les duels : celles qui ont perdu ne sont pas les plus grandes (ou les plus petites) ; elles pâlissent.
     if (q.battues && q.battues.has(x.id)) b.classList.add('battue');
+    if (q.comparees && q.comparees.includes(x.id)) b.classList.add('comparee');
     if (tours) b.append(tour(q, x, anime, echelle));
+    // Le prix, comme un nombre : c'est lui qu'on compare.
+    if (tours && okane) b.insertAdjacentHTML('beforeend', `<span class="ordre-sous" aria-hidden="true">${x.v}</span>`);
     cible(b, x.id, labelDe(q, x));
     pile.append(b);
   });
@@ -489,11 +537,13 @@ function dessinerPieces(zone) {
     const f = (v) => Math.round(v * 10) / 10;
     const tranche = (y1, y2, remplir) => `<path d="M0 ${f(y1)}V${f(y2)}A${f(rx)} ${f(ry)} 0 0 0 ${f(w)} ${f(y2)}V${f(y1)}Z" fill="${remplir}"/>`;
     let traits = '';
+    // Une courbe par pièce, même fines (dès 1,3 px) : c'est elle qui fait voir une pile de pièces.
+    const fin = Math.min(0.8, t * 0.4);
     for (let i = 1; i < n; i++) {
       const cent = i % 10 === 0;
-      if (!cent && t < 2.2) continue;
+      if (!cent && t < 1.3) continue;
       const y = f(bas - i * t);
-      traits += `<path${cent ? ' class="cent"' : ''} d="M0 ${y}A${f(rx)} ${f(ry)} 0 0 0 ${f(w)} ${y}"/>`;
+      traits += `<path${cent ? ' class="cent"' : ` style="stroke-width:${f(fin * 10) / 10}"`} d="M0 ${y}A${f(rx)} ${f(ry)} 0 0 0 ${f(w)} ${y}"/>`;
     }
     const cuivre = !r;
     el.innerHTML = `<svg viewBox="0 0 ${f(w)} ${f(h)}" aria-hidden="true"><defs>`
@@ -545,8 +595,9 @@ function rendreDuel(q, zone, W, H) {
   const titre = document.createElement('div');
   titre.className = 'ordre-duel-titre';
   titre.innerHTML = html([d.etape === 'duel' ? '２つずつ くらべよう' : 'くらべた けっか']);
+  const avecTours = (d.tours || toursVisibles(q)) && !chiffres;
   const arene = document.createElement('div');
-  arene.className = `ordre-arene${d.tours ? ' avec-tours' : ''}`;
+  arene.className = `ordre-arene${avecTours ? ' avec-tours' : ''}`;
   const place = (el, badge) => {
     const p = document.createElement('div');
     p.className = 'ordre-duel-place';
@@ -559,13 +610,14 @@ function rendreDuel(q, zone, W, H) {
     }
     return p;
   };
-  const ht = d.tours ? hauteurTours(H) : 0;
+  const ht = avecTours ? hauteurTours(H) : 0;
   if (d.etape === 'duel') {
     // Le duel : on touche celle qui gagne. La championne (après le 1er duel) garde son étiquette.
     [d.a, d.b].forEach((id, k) => {
       const x = parId(q, id);
       const el = carteOrdre(q, x, true);
-      if (d.tours) el.append(tour(q, x, true, Math.max(valeurOrdre(q, d.a), valeurOrdre(q, d.b))));
+      // Les tours sont déjà connues (1re aide) : elles ne repoussent pas ; celles d'un duel de petits nombres, si.
+      if (avecTours) el.append(tour(q, x, d.tours && !toursVisibles(q), Math.max(valeurOrdre(q, d.a), valeurOrdre(q, d.b))));
       cible(el, k, labelDe(q, x));
       if (k === 1) arene.append(Object.assign(document.createElement('span'), { className: 'ordre-vs', textContent: 'と' }));
       arene.append(place(el, d.gagnes.length && id === d.champion ? mot(q) : null));

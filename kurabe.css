@@ -2938,6 +2938,13 @@ button.ordre-carte:focus-visible { outline: 3px solid var(--action); outline-off
 }
 /* Après les duels : celles qui ont perdu pâlissent (ce ne sont pas les plus grandes, ou les plus petites). */
 .ordre-carte.battue { opacity: .5; }
+/* 1re aide : le prix comme un nombre, sous la carte ; les deux cartes comparées, entourées. */
+.ordre-pile-cartes.avec-nombres { padding-bottom: 26px; }
+.ordre-sous {
+  position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+  color: var(--encre); font-size: 1.15rem; font-weight: 800; line-height: 1.2; pointer-events: none;
+}
+.ordre-carte.comparee { outline: 4px solid var(--action); outline-offset: 3px; }
 /* ２つずつ くらべよう : les deux cartes du duel, ce qu'on sait déjà, celles qui attendent. */
 .ordre.en-duel { gap: 12px; }
 .ordre-duel-titre { text-align: center; color: var(--encre-douce); font-weight: 800; }

@@ -598,11 +598,18 @@ function resoudre(q, message, trouve) {
 function donnerAide(q, debut, erreur) {
   q.indices = true;
   noterAide(q);
-  // ならべよう : les objets s'alignent, puis la bonne chose s'allume. Nombres et prix : ２つずつ くらべよう,
-  // puis les tours (pièces de 10円 ou blocs), puis la bonne chose s'allume.
+  // ならべよう : les objets s'alignent, puis la bonne chose s'allume. Nombres et prix : les tours (pièces de
+  // 10円 ou blocs) et pourquoi pas celle-là, puis ２つずつ くらべよう, puis la bonne chose s'allume.
   if (q.type === 'ordre') {
     avancerAideOrdre(q);
     if (cartesOrdre(q) && q.aide === 1) {
+      q.fauteOrdre = erreur;
+      derouler(q, debut, 'tours');
+      rendreApresReponse(erreur);
+      majBoutonAide();
+      return;
+    }
+    if (cartesOrdre(q) && q.aide === 2) {
       commencerDuel(q, erreur);
       rendreQuestion();
       direMessage([...debut, ...tp('ordre.duel'), ...consigneDe(q)]);
@@ -610,12 +617,6 @@ function donnerAide(q, debut, erreur) {
       return;
     }
     if (q.duel) arreterDuel(q);
-    if (cartesOrdre(q) && q.aide === 2) {
-      derouler(q, debut, 'tours');
-      rendreApresReponse(erreur);
-      majBoutonAide();
-      return;
-    }
     if (q.tours) q.tours = 'fini';
     deroulement += 1;
     libererRetour();

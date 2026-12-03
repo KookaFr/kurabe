@@ -152,7 +152,8 @@ export const numeroAffiche = (a) => ordreTheme(themeDe(a)).indexOf(a) + 1;
 // Un prix sur une carte : « 120円 » en mode kanji, « 120えん » en hiragana (un peu plus petit, pour tenir).
 const prixCarte = (x, cx, y, taille) => {
   const kanji = reglages.ecriture === 'kanji';
-  return `<text x="${cx}" y="${y}" text-anchor="middle" style="fill:var(--encre);font-weight:700;font-size:${kanji ? taille : Math.round(taille * 0.8)}px">${x}${kanji ? '円' : 'えん'}</text>`;
+  // L'étiquette reste jaune pâle en mode sombre : son texte est toujours foncé (--encre-matiere).
+  return `<text x="${cx}" y="${y}" text-anchor="middle" style="fill:var(--encre-matiere);font-weight:700;font-size:${kanji ? taille : Math.round(taille * 0.8)}px">${x}${kanji ? '円' : 'えん'}</text>`;
 };
 // Une pièce de yen sur une carte : centre, valeur, rayon.
 const COULEURS_YEN = { 1: ['#e7eaed', '#98a1a8'], 5: ['#e3b843', '#9c7516'], 10: ['#c97f4c', '#84502c'], 50: ['#e0e4e7', '#8f989f'], 100: ['#d2d7db', '#858e95'], 500: ['#dcc068', '#977c2e'] };
@@ -163,6 +164,8 @@ const carteYen = (x, y, v, r) => `<circle cx="${x}" cy="${y}" r="${r}" style="fi
 function contenuActiviteMV(code) {
   const trait = 'fill:none;stroke:var(--encre-douce);stroke-width:4;stroke-linecap:round;stroke-linejoin:round';
   const texte = 'fill:var(--encre);font-size:24px;font-weight:700';
+  // Sur une matière toujours claire (métal, papier jaune des prix) : une encre toujours foncée, même en mode sombre.
+  const surMetal = 'fill:var(--encre-matiere);font-size:24px;font-weight:700';
   const question = '<text x="170" y="44" style="fill:var(--action);font-size:30px;font-weight:700">？</text>';
   const verre = (x, h, c, w = 34, H = 56) => `<path d="M${x} ${62 - H}v${H}h${w}v${-H}" style="${trait}"/>`
     + `<rect x="${x + 2}" y="${60 - h}" width="${w - 4}" height="${h}" style="fill:${c}"/>`;
@@ -198,8 +201,8 @@ function contenuActiviteMV(code) {
         + '<text x="34" y="49" text-anchor="middle" style="fill:var(--encre);font-size:13px;font-weight:700">1</text>'
         + '<rect x="70" y="32" width="26" height="28" rx="4" style="fill:var(--metal)"/><rect x="118" y="22" width="36" height="38" rx="5" style="fill:var(--metal)"/>'
         + '<rect x="178" y="6" width="56" height="54" rx="6" style="fill:color-mix(in srgb, var(--metal) 70%, var(--encre-douce))"/>'
-        + `<text x="83" y="51" text-anchor="middle" style="${texte};font-size:10px">10g</text><text x="136" y="46" text-anchor="middle" style="${texte};font-size:12px">100g</text>`
-        + `<text x="206" y="40" text-anchor="middle" style="${texte};font-size:16px">1kg</text>`;
+        + `<text x="83" y="51" text-anchor="middle" style="${surMetal};font-size:10px">10g</text><text x="136" y="46" text-anchor="middle" style="${surMetal};font-size:12px">100g</text>`
+        + `<text x="206" y="40" text-anchor="middle" style="${surMetal};font-size:16px">1kg</text>`;
     case 'k-compter':
       return [0, 1, 2, 3, 4].map((k) => dessinDans('🍎', 14 + k * 30, 20, 28)).join('')
         + `<text x="185" y="46" style="${texte};font-size:30px">5</text>`;

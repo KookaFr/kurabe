@@ -18,7 +18,9 @@ import {
   etapesEcart, faireEcart, messageEcart, piegeEcart, presqueEcart, remplirChoixEcart, rendreEcart,
 } from './ecart.js';
 import {
-  avancerAideOrdre, completerOrdre, ditPlace, messageOrdre, placerOrdre, presqueOrdre, prochainOrdre, rendreOrdre,
+  arreterDuel, avancerAideOrdre, brancherSuiteDuel, cartesOrdre, commencerDuel, completerOrdre, continuerDuel, ditPlace,
+  etapesTours, faireTours, gagnanteDuel, gagnerDuel, idDuel, messageOrdre, phraseDuel, placerOrdre, presqueOrdre,
+  prochainOrdre, rendreOrdre, valeurOrdre,
 } from './ordre.js';
 import {
   avancerAideOkane, etapesOkane, faireOkane, presqueOkane, remplirChoixOkane, resteAideOkane,
@@ -418,6 +420,10 @@ export function repondre(reponse) {
 // ならべよう : on touche la plus petite (ou la plus grande) de ce qui reste. Juste : elle glisse dans la
 // rangée, la voix dit sa mesure et demande la suivante. Faux : l'aide avance (alignés / droite, puis la bonne).
 function repondreOrdre(q, id) {
+  if (q.duel && q.duel.etape === 'duel' && (id === 0 || id === 1)) {
+    repondreDuel(q, id);
+    return;
+  }
   if (q.ordre.includes(id)) return;
   if (id !== prochainOrdre(q)) {
     sons.oups();
@@ -435,10 +441,75 @@ function repondreOrdre(q, id) {
   libererRetour();
   deroulement += 1;
   rendreQuestion();
-  const m = [...ditPlace(q, id), '。 ', ...consigneDe(q)];
+  // Le message finit par la question : on ne la redemande pas.
+  direMessage([...ditPlace(q, id), '。 ', ...consigneDe(q)]);
+}
+
+/* ----- ２つずつ くらべよう (ならべよう, nombres et prix : 1re aide) -----
+   On touche la gagnante du duel (0 : à gauche, 1 : à droite). Juste : la perdante sort, et la suite (« つぎも
+   くらべる？ » après le 1er duel, le duel suivant, ou la gagnante de tous). Faux : chiffre par chiffre (ou des
+   tours de blocs pour deux petits nombres) ; encore faux, ou わからない : la réponse est montrée. */
+function repondreDuel(q, r) {
+  const d = q.duel;
+  const id = idDuel(q, r);
+  if (id === gagnanteDuel(q)) {
+    sons.succes();
+    finDuel(q, phraseDuel(q, 'ordre.duelGagne', id));
+    return;
+  }
+  sons.oups();
+  d.faute += 1;
+  if (d.faute > 1) {
+    finDuel(q, [...tp('encore'), ...phraseDuel(q, 'ordre.duelMontre', gagnanteDuel(q))]);
+    return;
+  }
+  // Chiffre par chiffre (comme dans どっちが たかい？) ; il ne change pas les aides de la question.
+  const aideMax = q.aideMax;
+  preparerChiffres(q, valeurOrdre(q, d.a), valeurOrdre(q, d.b), q.sens === 'plus', q.aide);
+  q.aideMax = aideMax;
+  if (q.chiffres) {
+    derouler(q, tp('encore'));
+    rendreApresReponse(r);
+    return;
+  }
+  d.tours = true;
+  rendreQuestion();
+  rendreApresReponse(r);
+  direMessage([...tp('encore'), ...tp('ordre.duelBlocs'), ...consigneDe(q)]);
+}
+function montrerDuel(q, debut) {
+  finDuel(q, [...debut, ...phraseDuel(q, 'ordre.duelMontre', gagnanteDuel(q))]);
+}
+function finDuel(q, debut) {
+  gagnerDuel(q);
+  rendreQuestion();
+  const d = q.duel;
+  direMessage(d.etape === 'fin' ? [...debut, ...phraseDuel(q, 'ordre.duelFin', d.champion)] : [...debut, ...consigneDe(q)]);
+}
+// « くらべる » : le duel suivant ; « もう いい » : retour à la question.
+function suiteDuel(oui) {
+  const q = courante();
+  if (!q || q.resolu || !q.duel || q.duel.etape !== 'suite') return;
+  if (oui) {
+    continuerDuel(q);
+    rendreQuestion();
+    direMessage(consigneDe(q));
+    return;
+  }
+  arreterDuel(q);
+  rendreQuestion();
+  direMessage([...tp('ordre.duelStop'), ...consigneDe(q)]);
+}
+brancherSuiteDuel(suiteDuel);
+
+// Un message qui finit déjà par la question : écrit et dit, sans la redemander ensuite.
+function direMessage(m) {
+  deroulement += 1;
+  clearTimeout(minuteurRelance);
+  libererRetour();
   $('retour').innerHTML = htmlMots(m);
   $('retour').classList.remove('ok');
-  parlerPuisRelancer(m, q);
+  parler(m);
 }
 
 // Les pièges qu'on reconnaît (pour le suivi des parents et de l'enseignant).
@@ -527,9 +598,25 @@ function resoudre(q, message, trouve) {
 function donnerAide(q, debut, erreur) {
   q.indices = true;
   noterAide(q);
-  // ならべよう : les objets s'alignent (ou les nombres vont sur une droite), puis la bonne chose s'allume.
+  // ならべよう : les objets s'alignent, puis la bonne chose s'allume. Nombres et prix : ２つずつ くらべよう,
+  // puis les tours (pièces de 10円 ou blocs), puis la bonne chose s'allume.
   if (q.type === 'ordre') {
     avancerAideOrdre(q);
+    if (cartesOrdre(q) && q.aide === 1) {
+      commencerDuel(q, erreur);
+      rendreQuestion();
+      direMessage([...debut, ...tp('ordre.duel'), ...consigneDe(q)]);
+      majBoutonAide();
+      return;
+    }
+    if (q.duel) arreterDuel(q);
+    if (cartesOrdre(q) && q.aide === 2) {
+      derouler(q, debut, 'tours');
+      rendreApresReponse(erreur);
+      majBoutonAide();
+      return;
+    }
+    if (q.tours) q.tours = 'fini';
     deroulement += 1;
     libererRetour();
     rendreQuestion();
@@ -657,6 +744,7 @@ const DEROULEMENTS = {
   regle: { etapes: etapesRegle, faire: faireRegle, encore: (q, aide) => !q.resolu && q.aide === aide },
   okane: { etapes: etapesOkane, faire: faireOkane, encore: (q, aide) => !q.resolu && q.aide === aide },
   ecart: { etapes: etapesEcart, faire: faireEcart, encore: (q, aide) => !q.resolu && q.aide === aide },
+  tours: { etapes: etapesTours, faire: faireTours, encore: (q, aide) => !q.resolu && q.aide === aide },
 };
 function derouler(q, prefixe = [], sorte = 'chiffres') {
   clearTimeout(minuteurRelance);
@@ -698,7 +786,8 @@ function derouler(q, prefixe = [], sorte = 'chiffres') {
     // Le dernier morceau (« どっちが 大きい？ », « 2 m は 200 cm。 ») : la question revient si personne ne répond.
     if (i === etapes.length - 1) {
       if (!chiffres) libererRetour();
-      parlerPuisRelancer(dire, q);
+      if (e.question) parler(dire);
+      else parlerPuisRelancer(dire, q);
       return;
     }
     let fait = false;
@@ -750,6 +839,13 @@ export function nePasSavoir() {
   noterSansSavoir(q);
   if (etapeChiffres(q) && q.chiffres.choix === null) {
     montrerChiffre(q, rangGagnant(q.chiffres), true);
+    return;
+  }
+  // Pendant les duels : la gagnante est montrée (et l'on continue) ; « つぎも くらべる？ » : on continue.
+  if (q.type === 'ordre' && q.duel) {
+    if (q.duel.etape === 'duel') montrerDuel(q, tp('daijoubu'));
+    else if (q.duel.etape === 'suite') suiteDuel(true);
+    else direMessage(phraseDuel(q, 'ordre.duelFin', q.duel.champion));
     return;
   }
   const resteAide = resteUneAide(q);

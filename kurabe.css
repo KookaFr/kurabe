@@ -2826,7 +2826,7 @@ html[data-motion="reduce"] :is(.okane-piece.suggeree svg, .okane-piece.comptee .
 
 /* ---------- ならべよう : la rangée numérotée, ce qui reste à ranger ---------- */
 .etabli.scene-ordre { padding-bottom: 14px; }
-.ordre { display: flex; flex-direction: column; justify-content: center; gap: 10px; width: 100%; }
+.ordre { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 10px; width: 100%; }
 .ordre-num {
   flex: none; display: grid; place-items: center; width: var(--b, 28px); height: var(--b, 28px); border-radius: 50%;
   background: var(--theme, var(--action)); color: var(--theme-texte, #fff); font-size: 1rem; font-weight: 800;
@@ -2889,19 +2889,86 @@ button.ordre-carte:focus-visible { outline: 3px solid var(--action); outline-off
 .ordre-okane.compacte .ordre-carte .okane-prix { padding: 0 2px; font-size: max(10px, calc(var(--c) * .2)); letter-spacing: -.03em; }
 .ordre-okane.compacte .ordre-signe { font-size: 1rem; }
 .ordre-okane.compacte .ordre-emoji { font-size: calc(var(--c) * .45); }
-.ordre-droite { display: flex; justify-content: center; animation: apparaitre .45s ease both; }
-.ordre-droite svg { display: block; max-width: 100%; height: auto; overflow: visible; }
-.ordre-droite .axe { fill: none; stroke: var(--encre); stroke-width: 2; }
-.ordre-droite line:not(.axe):not(.tige) { stroke: var(--encre-douce); stroke-width: 1.5; }
-.ordre-droite .tige { stroke: var(--action); stroke-width: 1.5; stroke-dasharray: 3 3; }
-.ordre-droite circle { fill: var(--action); }
-.ordre-droite text { text-anchor: middle; font-weight: 700; }
-.ordre-droite .graduation { fill: var(--encre-douce); font-size: 11px; }
-.ordre-droite .valeur { fill: var(--action); font-size: 14px; font-weight: 800; }
-@media (prefers-reduced-motion: reduce) {
-  .ordre-ligne.montree, .ordre-carte.montree, .ordre-mesure, .ordre-signe.vu, .ordre-droite { animation: none; }
+/* Les tours (2e aide pour les nombres et les prix, puis l'escalier de la fin) : posées sur les cartes,
+   toutes à la même échelle (--ht : la hauteur de la plus grande valeur ; --u : une pièce ou un 1, en part de --ht). */
+.ordre-carte, .ordre-case { position: relative; }
+.ordre-pile-cartes.avec-tours, .ordre-cases.avec-tours, .ordre-arene.avec-tours { padding-top: calc(var(--ht) + var(--marge, 12px)); }
+.ordre-tour {
+  position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); width: min(62%, 56px);
+  display: flex; flex-direction: column-reverse; pointer-events: none;
 }
-html[data-motion="reduce"] :is(.ordre-ligne.montree, .ordre-carte.montree, .ordre-mesure, .ordre-signe.vu, .ordre-droite) { animation: none; }
+.ordre-case .ordre-tour { bottom: calc(100% + 8px); }
+.ordre-tour i { display: block; flex: none; }
+/* Une pièce de 10円 couchée : une tranche cuivrée ; un petit espace tous les 100円 (10 pièces). */
+.ordre-tour .piece {
+  height: max(1.5px, calc(var(--ht) * var(--u) * 1.25)); margin-top: calc(var(--ht) * var(--u) * -.25); border-radius: 50%;
+  background: linear-gradient(90deg, #7a3f16, #c4743a 30%, #f2b47a 50%, #c4743a 70%, #7a3f16); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .45);
+}
+.ordre-tour .piece.cent { margin-bottom: 3px; }
+.ordre-tour .ichi { height: max(1px, calc(var(--ht) * var(--u) * var(--r))); margin-bottom: 2px; border-radius: 2px; background: linear-gradient(90deg, #7d868b, #e4e8ea 50%, #7d868b); }
+/* Les blocs, comme dans かず : 10 en bleu clair (une rayure par unité), 1 en orange. */
+.ordre-tour .dix {
+  height: calc(var(--ht) * var(--u) * 10 - 2px); margin-top: 2px; border: 1.5px solid #3b8dbd; border-radius: 3px;
+  background: repeating-linear-gradient(to top, #8fd3f4 0 calc(var(--ht) * var(--u) - 1px), #5aa9d6 0 calc(var(--ht) * var(--u)));
+}
+.ordre-tour .un { height: max(1px, calc(var(--ht) * var(--u) - 1px)); margin-top: 1px; border-radius: 2px; background: #ffa94d; box-shadow: inset 0 0 0 1px #d9771a; }
+.ordre-tour.anime i { animation: empiler .3s ease-out both; animation-delay: calc(var(--k) * var(--pas)); }
+@keyframes empiler { from { opacity: 0; transform: translateY(-14px); } }
+.ordre-legende { --d: 26px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 26px; color: var(--encre-douce); font-weight: 700; font-size: .95rem; }
+.ordre-legende .dix { width: 12px; height: 18px; border: 1.5px solid #3b8dbd; border-radius: 3px; background: #8fd3f4; }
+.ordre-legende .un { width: 12px; height: 6px; margin-left: 8px; border-radius: 2px; background: #ffa94d; }
+/* Avant les tours de 10円 : la pièce de face, puis elle se couche. */
+.ordre-intro {
+  position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none;
+  border-radius: 12px; background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+.ordre-intro-piece { --d: min(150px, 38vw); perspective: 700px; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .3)); animation: apparaitre .45s ease both; }
+.ordre-intro-piece svg { display: block; }
+.ordre-intro.tourne .ordre-intro-piece { animation: none; }
+.ordre-intro.tourne .ordre-intro-piece svg { animation: coucher-piece 1.4s ease-in-out .1s forwards; }
+@keyframes coucher-piece {
+  55% { transform: rotateX(80deg); }
+  100% { transform: translateY(40%) rotateX(80deg) scale(.5); opacity: 0; }
+}
+/* Après les duels : celles qui ont perdu pâlissent (ce ne sont pas les plus grandes, ou les plus petites). */
+.ordre-carte.battue { opacity: .5; }
+/* ２つずつ くらべよう : les deux cartes du duel, ce qu'on sait déjà, celles qui attendent. */
+.ordre.en-duel { gap: 12px; }
+.ordre-duel-titre { text-align: center; color: var(--encre-douce); font-weight: 800; }
+.ordre-arene { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.ordre-vs { color: var(--action); font-size: 1.5rem; font-weight: 800; }
+.ordre-duel-place { position: relative; display: flex; }
+.ordre-okane .ordre-duel-place .ordre-carte { min-height: calc(var(--c) * 1.3); }
+.ordre-badge {
+  position: absolute; top: -12px; left: 50%; z-index: 1; transform: translateX(-50%); padding: 1px 10px;
+  border-radius: 999px; background: #e8590c; color: #fff; font-size: .85rem; font-weight: 800; white-space: nowrap;
+}
+.ordre-duel-place:has(.ordre-badge) .ordre-carte { border-color: #e8590c; box-shadow: 0 0 0 4px rgba(232, 89, 12, .3); }
+.ordre-ineg { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ordre-ineg b { color: var(--action); font-size: 1.8rem; font-weight: 800; }
+.ordre-ineg .okane-prix { font-size: clamp(1.1rem, 5vw, 1.5rem); }
+.ordre-nb { font-size: 1.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ordre-suite { display: flex; justify-content: center; gap: 12px; }
+.ordre-suite .btn { flex: 0 1 160px; }
+.ordre-attente { --c: 62px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 12px; border-top: 3px solid var(--grille); }
+.ordre-attente .ordre-carte { min-height: 0; padding: 4px 2px; }
+.ordre-attente .ordre-nom { display: none; }
+.ordre-attente .ordre-carte .okane-prix { padding: 0 2px; font-size: 11px; }
+.ordre.en-duel.serre { gap: 6px; }
+.ordre.en-duel.serre .ordre-duel-titre { display: none; }
+.ordre.en-duel.serre .ordre-attente { --c: 50px; gap: 10px; padding-top: 8px; }
+.ordre.en-duel.serre .ordre-attente .ordre-emoji { font-size: 20px; }
+.ordre.en-duel.serre .ordre-ineg .okane-prix { font-size: 1.1rem; }
+.ordre.en-duel.serre :is(.ordre-nb, .ordre-ineg b) { font-size: 1.4rem; }
+.ordre.en-duel.serre .ordre-suite .btn { min-height: 44px; padding-block: 4px; }
+.ordre-attente .battue::after {
+  content: "✓"; position: absolute; top: -10px; right: 0; display: grid; place-items: center; width: 22px; height: 22px;
+  border-radius: 50%; background: var(--encre-douce); color: var(--surface); font-size: .8rem; font-weight: 800;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ordre-ligne.montree, .ordre-carte.montree, .ordre-mesure, .ordre-signe.vu, .ordre-tour i, .ordre-intro-piece, .ordre-intro-piece svg { animation: none; }
+}
+html[data-motion="reduce"] :is(.ordre-ligne.montree, .ordre-carte.montree, .ordre-mesure, .ordre-signe.vu, .ordre-tour i, .ordre-intro-piece, .ordre-intro-piece svg) { animation: none; }
 
 /* ---------- ちがいは なん cm？ / あと なん円？ ---------- */
 .etabli.scene-ecart { padding-bottom: 16px; }

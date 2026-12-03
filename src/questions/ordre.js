@@ -3,9 +3,11 @@
    On sait déjà trouver « le plus long parmi trois » ; ranger, c'est recommencer avec ce qui reste :
    « いちばん みじかいのは どれ？ », puis « のこりで いちばん みじかいのは どれ？ »… Chaque chose touchée
    dans l'ordre glisse dans la rangée numérotée (1, 2, 3, 4) ; la dernière s'y range toute seule.
-   Une erreur (ou わからない) : 1re aide, les objets s'alignent à gauche et leurs bouts sont marqués
-   (longueurs), ou les nombres se placent sur une droite (かず, おかね : plus à gauche ＝ plus petit) ;
-   2e aide, la bonne chose s'allume. À la fin : l'escalier des longueurs avec les cm, ou 5 ＜ 8 ＜ 12.
+   Une erreur (ou わからない), longueurs : 1re aide, les objets s'alignent à gauche et leurs bouts sont marqués ;
+   2e aide, la bonne chose s'allume. Nombres et prix : 1re aide, « ２つずつ くらべよう » (la carte touchée contre
+   une qui gagne, puis, si l'on veut, toutes les autres contre la gagnante) ; 2e aide, des tours sur les cartes
+   (pièces de 10円, ou blocs de 10 et de 1) : plus c'est grand, plus la tour est haute ; 3e aide, la bonne
+   chose s'allume. À la fin : l'escalier des longueurs avec les cm, ou celui des tours, et 5 ＜ 8 ＜ 12.
    ====================================================================== */
 
 import { couleurs, objetDessine, SORTES } from '../dessins.js';
@@ -13,12 +15,14 @@ import { dessinObjet } from '../objets.js';
 import { animationsReduites } from '../ecrans.js';
 import { $, aleatoire, choisir, entier, melanger } from '../outils.js';
 import { reglages } from '../reglages.js';
+import { activable } from '../tactile.js';
 import { tp } from '../textes-perso.js';
 import {
-  CHIISA, html, MIJIKA, NAGA, nombreUnite, nombreYomi, OOKI, segCm, segU, uniteHtml,
+  CHIISA, html, MIJIKA, NAGA, nombreUnite, nombreYomi, OOKI, segCm, segPrix, segU, uniteHtml,
 } from '../texte.js';
+import { elementChiffres, etapeChiffres } from './chiffres.js';
 import { cible } from './mv.js';
-import { articlePour } from './okane.js';
+import { articlePour, svgPiece } from './okane.js';
 
 /* ----- Les questions ----- */
 
@@ -44,7 +48,7 @@ export function genererOrdre(niveau, derniere, i, n) {
   const nb = etage === 0 ? 3 : etage === 1 ? choisir([3, 4]) : 4;
   const sens = reglages.court && !derniere && i > 0 && Math.random() < 0.35 ? 'moins' : 'plus';
   const base = {
-    niveau, essais: new Set(), resolu: false, indices: false, type: 'ordre', sens, ordre: [], aide: 0, aideMax: 2, bonne: null,
+    niveau, essais: new Set(), resolu: false, indices: false, type: 'ordre', sens, ordre: [], aide: 0, aideMax: theme === 'nagasa' ? 2 : 3, bonne: null,
     ...(theme === 'nagasa' ? {} : { theme }),
   };
   let items;
@@ -100,14 +104,95 @@ export function placerOrdre(q, id) {
   q.flip = new Map([...document.querySelectorAll('.ordre [data-id]')].map((el) => [el.dataset.id, el.getBoundingClientRect()]));
   q.ordre.push(id);
   if (restants(q).length === 1) q.ordre.push(restants(q)[0].id);
-  // L'aide qui montre la bonne chose ne passe pas à la suivante (l'alignement, lui, reste).
-  q.aide = Math.min(q.aide, 1);
+  // L'aide qui montre la bonne chose ne passe pas à la suivante (l'alignement et les tours, eux, restent).
+  q.aide = Math.min(q.aide, q.theme ? 2 : 1);
+  q.duel = null;
+  q.battues = null;
+  delete q.chiffres;
+  if (q.tours) q.tours = 'fini';
 }
 // Réponse montrée : tout ce qui reste se range dans l'ordre.
 export function completerOrdre(q) {
   restants(q).forEach((x) => q.ordre.push(x.id));
 }
 export const avancerAideOrdre = (q) => { q.aide = Math.min(q.aideMax, q.aide + 1); };
+// Nombres et prix (les cartes) : les duels et les tours. Longueurs : l'alignement.
+export const cartesOrdre = (q) => Boolean(q.theme);
+
+/* ----- ２つずつ くらべよう : l'état des duels -----
+   q.duel : a et b (les deux cartes du duel, a à gauche), file (celles qui attendent), battues (celles qui ont
+   perdu), gagnes ([gagnante, perdante] de chaque duel), champion, etape ('duel' | 'suite' | 'fin'),
+   premier (le 1er duel : ensuite on demande si l'on continue), faute (dans ce duel), tours (l'aide du duel). */
+const parId = (q, id) => q.items.find((x) => x.id === id);
+export const valeurOrdre = (q, id) => parId(q, id).v;
+export const nomOrdre = (q, id) => (q.theme === 'okane' ? [parId(q, id).article.nom] : [String(parId(q, id).v)]);
+// Gagne la plus grande (on range du plus grand) ou la plus petite.
+const gagnante = (q, a, b) => ((parId(q, a).v > parId(q, b).v) === (q.sens === 'moins') ? a : b);
+
+// Le 1er duel : la carte touchée contre la bonne ; sans carte touchée (わからない), les deux premières.
+export function commencerDuel(q, touchee) {
+  const reste = q.items.filter((x) => !q.ordre.includes(x.id)).map((x) => x.id);
+  const bonne = prochainOrdre(q);
+  const [a, b] = touchee && touchee !== bonne && reste.includes(touchee) ? [touchee, bonne] : reste;
+  q.duel = {
+    a, b, file: reste.filter((id) => id !== a && id !== b), battues: [], gagnes: [], champion: null,
+    etape: 'duel', premier: true, faute: 0, tours: false,
+  };
+  q.tours = null;
+  delete q.chiffres;
+}
+export const gagnanteDuel = (q) => gagnante(q, q.duel.a, q.duel.b);
+// La réponse : 0 (à gauche) ou 1 (à droite).
+export const idDuel = (q, r) => (r === 0 ? q.duel.a : r === 1 ? q.duel.b : r);
+// Le duel est gagné (ou montré) : la perdante sort ; ensuite on demande (1er duel), on continue, ou c'est fini.
+export function gagnerDuel(q) {
+  const d = q.duel;
+  const w = gagnanteDuel(q);
+  const l = w === d.a ? d.b : d.a;
+  d.gagnes.push([w, l]);
+  d.battues.push(l);
+  d.champion = w;
+  d.faute = 0;
+  d.tours = false;
+  delete q.chiffres;
+  if (!d.file.length) d.etape = 'fin';
+  else if (d.premier) d.etape = 'suite';
+  else continuerDuel(q);
+  d.premier = false;
+}
+export function continuerDuel(q) {
+  const d = q.duel;
+  d.a = d.champion;
+  d.b = d.file.shift();
+  d.etape = 'duel';
+}
+// « もう いい » : retour à la question ; celles qui ont perdu restent pâles jusqu'à la prochaine rangée.
+export function arreterDuel(q) {
+  q.battues = new Set(q.duel.battues);
+  q.duel = null;
+  delete q.chiffres;
+}
+export const phraseDuel = (q, cle, id) => tp(cle, { あ: nomOrdre(q, id), 形: mot(q) });
+
+/* ----- Les tours (2e aide) : la voix et le geste ensemble ----- */
+export function etapesTours(q) {
+  const vars = { 形: mot(q), 高低: [q.sens === 'moins' ? 'たかい' : 'ひくい'] };
+  const question = { dire: tp('ordre.toursQuestion', vars), faire: 'fini', question: true };
+  if (q.theme === 'okane') {
+    return [
+      { dire: tp('ordre.piece'), faire: 'piece', nouveau: true },
+      { dire: tp('ordre.tourner'), faire: 'tourner', duree: 1500 },
+      { dire: tp('ordre.toursOkane', vars), faire: 'pile', duree: 1700, nouveau: true },
+      question,
+    ];
+  }
+  return [{ dire: tp('ordre.toursKazu', vars), faire: 'pile', duree: 1700, nouveau: true }, question];
+}
+// Le geste ; true s'il faut redessiner (à la dernière étape, les tours sont déjà là : elles ne repoussent pas).
+export function faireTours(q, e) {
+  q.tours = e.faire;
+  return e.faire !== 'fini';
+}
 
 /* ----- Phrases ----- */
 
@@ -126,6 +211,9 @@ const valeurSeg = (q, x) => {
 
 export function consigneOrdre(q) {
   const vars = { 形: mot(q) };
+  const d = q.duel;
+  if (d && !q.resolu && d.etape === 'duel') return tp('ordre.duelQuestion', { あ: nomOrdre(q, d.a), い: nomOrdre(q, d.b), 形: mot(q) });
+  if (d && !q.resolu && d.etape === 'suite') return tp('ordre.duelSuite');
   if (q.resolu || !q.ordre.length) return [...tp('ordre.debut', vars), ...(q.resolu ? [] : tp('ordre.premier', vars))];
   return tp('ordre.suivant', vars);
 }
@@ -142,9 +230,8 @@ export const ditPlace = (q, id) => valeurSeg(q, q.items.find((x) => x.id === id)
 
 export function messageOrdre(q) {
   const vars = { 形: mot(q) };
-  if (q.aide >= 2) return tp('ordre.montre', vars);
-  if (!q.theme) return tp('ordre.aligne', vars);
-  return tp(q.sens === 'plus' ? 'ordre.droite' : 'ordre.droiteInverse', vars);
+  if (q.aide >= q.aideMax) return tp('ordre.montre', vars);
+  return tp('ordre.aligne', vars);
 }
 
 /* ----- Dessin ----- */
@@ -166,7 +253,7 @@ export function rendreOrdre(q, etabli) {
 }
 
 const fini = (q) => q.resolu || q.preuve;
-const suivante = (q) => (q.aide >= 2 && !fini(q) ? prochainOrdre(q) : null);
+const suivante = (q) => (q.aide >= q.aideMax && !fini(q) ? prochainOrdre(q) : null);
 
 // Longueurs : la rangée numérotée (l'escalier qui se construit) en haut, ce qui reste en bas.
 function rendreObjets(q, zone, W, H) {
@@ -240,28 +327,54 @@ function rendreObjets(q, zone, W, H) {
   zone.append(pile);
 }
 
-// Nombres et prix : les cases numérotées (avec « ちいさい → おおきい ») en haut, les cartes qui restent en bas ;
-// à la 1re aide, une droite où chaque nombre qui reste est placé.
+// Nombres et prix : les cases numérotées (avec « ちいさい → おおきい ») en haut, les cartes qui restent en bas.
+// 1re aide : ２つずつ くらべよう (les duels, rendreDuel). 2e aide : des tours sur les cartes (pièces de 10円 ou
+// blocs), d'autant plus hautes que la valeur est grande. À la fin, les tours restent : l'escalier.
+const etiquette = (v) => `<span class="okane-prix">${v}<span class="u">${uniteHtml('yen')}</span></span>`;
+const labelDe = (q, x) => (q.theme === 'okane' ? `${x.article.nom} ${x.v}えん` : String(x.v));
+
+function carteOrdre(q, x, bouton) {
+  const el = document.createElement(bouton ? 'button' : 'div');
+  if (bouton) el.type = 'button';
+  el.className = 'ordre-carte';
+  el.dataset.id = x.id;
+  el.innerHTML = q.theme === 'okane'
+    ? `<span class="ordre-emoji">${dessinObjet(x.article.e)}</span><span class="ordre-nom">${html([x.article.nom])}</span>${etiquette(x.v)}`
+    : nombreYomi(x.v);
+  return el;
+}
+
+const toursVisibles = (q) => fini(q) || q.tours === 'pile' || q.tours === 'fini';
+const introPiece = (q) => !fini(q) && (q.tours === 'piece' || q.tours === 'tourner');
+// La place des tours au-dessus des cartes : la plus haute mesure --ht ; --marge ajoute les écarts entre les
+// centaines (pièces de 10円) et l'espace au-dessus de la carte.
+const hauteurTours = (H) => Math.round(Math.max(60, Math.min(180, (H - 60) * 0.38)));
+const margeTours = (q, max) => (q.theme === 'okane' ? 12 + 3 * Math.floor((Math.floor(max / 10) - 1) / 10) + (max % 10 ? 2 : 0) : 12);
+
 function rendreCartes(q, zone, W, H) {
+  if (q.duel) {
+    rendreDuel(q, zone, W, H);
+    return;
+  }
   const n = q.items.length;
   const okane = q.theme === 'okane';
   const reste = fini(q) ? [] : q.items.filter((x) => !q.ordre.includes(x.id));
-  const droite = q.aide >= 1 && reste.length > 0;
-  const c = Math.floor(Math.max(54, Math.min(150, (W - 12 - (n - 1) * 24) / n, (H - 70 - (droite ? 80 : 0)) / (okane ? 2.9 : 2.5))));
+  const tours = toursVisibles(q);
+  const legende = tours && reste.length > 0;
+  // L'escalier de la fin pousse une seule fois ; l'aide, pendant qu'elle se dit.
+  const anime = fini(q) ? !q.escalierVu : q.tours === 'pile';
+  if (fini(q)) q.escalierVu = true;
+  const ht = tours ? hauteurTours(H) : 0;
+  // La plus haute tour (celle de la plus grande valeur qui reste) remplit la place des tours.
+  const echelle = Math.max(...(reste.length ? reste : q.items).map((x) => x.v));
+  const c = Math.floor(Math.max(54, Math.min(150, (W - 12 - (n - 1) * 24) / n,
+    (H - 70 - (ht ? ht + 20 : 0) - (legende ? 30 : 0)) / (okane ? 2.9 : 2.5))));
   zone.style.setProperty('--c', `${c}px`);
-  const carte = (x, bouton) => {
-    const el = document.createElement(bouton ? 'button' : 'div');
-    if (bouton) el.type = 'button';
-    el.className = 'ordre-carte';
-    el.dataset.id = x.id;
-    el.innerHTML = okane
-      ? `<span class="ordre-emoji">${dessinObjet(x.article.e)}</span><span class="ordre-nom">${html([x.article.nom])}</span><span class="okane-prix">${x.v}<span class="u">${uniteHtml('yen')}</span></span>`
-      : nombreYomi(x.v);
-    return el;
-  };
+  zone.style.setProperty('--ht', `${ht}px`);
+  zone.style.setProperty('--marge', `${margeTours(q, echelle)}px`);
   // Les cases : 1, 2, 3, 4 ; entre elles « ＜ » (ou « ＞ ») une fois rangées.
   const cases = document.createElement('div');
-  cases.className = 'ordre-cases';
+  cases.className = `ordre-cases${tours && !reste.length ? ' avec-tours' : ''}`;
   for (let k = 0; k < n; k++) {
     if (k > 0) {
       const signe = document.createElement('span');
@@ -272,8 +385,13 @@ function rendreCartes(q, zone, W, H) {
     const place = document.createElement('div');
     const id = q.ordre[k];
     place.className = `ordre-case${id ? ' pleine' : ''}`;
-    if (id) place.append(carte(q.items.find((y) => y.id === id), false));
-    else place.innerHTML = `<b class="ordre-num">${k + 1}</b>`;
+    if (id) {
+      const x = q.items.find((y) => y.id === id);
+      place.append(carteOrdre(q, x, false));
+      if (tours && !reste.length) place.append(tour(q, x, anime, echelle));
+    } else {
+      place.innerHTML = `<b class="ordre-num">${k + 1}</b>`;
+    }
     cases.append(place);
   }
   const sensMots = document.createElement('div');
@@ -284,28 +402,175 @@ function rendreCartes(q, zone, W, H) {
   sensMots.innerHTML = `<span>${html([gauche].flat())}</span><i aria-hidden="true"></i><span>${html([droiteMot].flat())}</span>`;
   zone.append(cases, sensMots);
   if (!reste.length) {
-    ajusterCartes(zone, W, H, c);
+    ajusterCartes(zone, W, H, c, ht);
     return;
   }
+  if (legende) zone.append(legendeTours(q));
   const pile = document.createElement('div');
-  pile.className = 'ordre-pile-cartes';
+  pile.className = `ordre-pile-cartes${tours ? ' avec-tours' : ''}`;
   const montre = suivante(q);
   reste.forEach((x) => {
-    const b = carte(x, true);
+    const b = carteOrdre(q, x, true);
     if (montre === x.id) b.classList.add('montree');
-    cible(b, x.id, okane ? `${x.article.nom} ${x.v}えん` : String(x.v));
+    // Après les duels : celles qui ont perdu ne sont pas les plus grandes (ou les plus petites) ; elles pâlissent.
+    if (q.battues && q.battues.has(x.id)) b.classList.add('battue');
+    if (tours) b.append(tour(q, x, anime, echelle));
+    cible(b, x.id, labelDe(q, x));
     pile.append(b);
   });
   zone.append(pile);
-  if (droite) zone.append(droiteNumerique(q, reste, W));
-  ajusterCartes(zone, W, H, c);
+  if (introPiece(q)) zone.append(pieceIntro(q));
+  ajusterCartes(zone, W, H, c, ht);
 }
 
-// Tout doit tenir : les cartes rapetissent (--c) tant que ça dépasse ; petites, les prix n'écrivent plus le nom.
-function ajusterCartes(zone, W, H, c) {
+// Une tour : des pièces de 10円 couchées les unes sur les autres (un petit espace tous les 100円 ; les 1円 en
+// fine bande d'argent), ou des blocs (un bloc bleu ＝ 10, un bloc orange ＝ 1, comme dans かず). Toutes à la
+// même échelle : --u est la hauteur d'une pièce (ou d'un 1) en part de --ht, la hauteur de la plus grande valeur (max).
+function tour(q, x, anime, max) {
+  const el = document.createElement('div');
+  el.className = `ordre-tour${anime && !animationsReduites() ? ' anime' : ''}`;
+  el.setAttribute('aria-hidden', 'true');
+  let h = '';
+  let k = 0;
+  // Toutes les tours poussent ensemble, en 1,5 s au plus.
+  const delai = (n) => `${Math.round(Math.min(45, 1500 / Math.max(1, n)))}ms`;
+  if (q.theme === 'okane') {
+    for (let j = 0; j < Math.floor(x.v / 10); j++) h += `<i class="piece${j && j % 10 === 0 ? ' cent' : ''}" style="--k:${k++}"></i>`;
+    if (x.v % 10) h += `<i class="ichi" style="--k:${k++};--r:${(x.v % 10) / 10}"></i>`;
+    el.style.setProperty('--u', String(10 / max));
+    el.style.setProperty('--pas', delai(Math.ceil(max / 10)));
+  } else {
+    for (let j = 0; j < Math.floor(x.v / 10); j++) h += `<i class="dix" style="--k:${k++}"></i>`;
+    for (let j = 0; j < x.v % 10; j++) h += `<i class="un" style="--k:${k++}"></i>`;
+    el.style.setProperty('--u', String(1 / max));
+    el.style.setProperty('--pas', delai(Math.floor(max / 10) + 9));
+  }
+  el.innerHTML = h;
+  return el;
+}
+
+// Ce que vaut une pièce (ou un bloc) de la tour.
+function legendeTours(q) {
+  const el = document.createElement('div');
+  el.className = 'ordre-legende';
+  el.innerHTML = q.theme === 'okane'
+    ? `${svgPiece(10)}<span>${html(['１まい ＝ ', segPrix(10)])}</span>`
+    : '<i class="dix" aria-hidden="true"></i><span>＝ 10</span><i class="un" aria-hidden="true"></i><span>＝ 1</span>';
+  return el;
+}
+
+// Avant les tours de 10円 : la pièce, de face (« これは 10円だま。 »), puis elle se couche (« たおして… »).
+function pieceIntro(q) {
+  const el = document.createElement('div');
+  el.className = `ordre-intro${q.tours === 'tourner' && !animationsReduites() ? ' tourne' : ''}`;
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<div class="ordre-intro-piece">${svgPiece(10)}</div>`;
+  return el;
+}
+
+/* ----- ２つずつ くらべよう : les duels -----
+   En haut, les deux cartes du duel ; en bas, celles qui attendent (et celles qui ont perdu, pâles avec ✓).
+   Après un duel : la gagnante (« たかい »), ce qu'on sait (290円 ＞ 150円) et, la 1re fois, « つぎも くらべる？ ».
+   À la fin : la gagnante de tous les duels, qu'on touche pour la ranger. */
+let surSuiteDuel = () => {};
+export const brancherSuiteDuel = (fn) => { surSuiteDuel = fn; };
+
+function rendreDuel(q, zone, W, H) {
+  const d = q.duel;
+  const okane = q.theme === 'okane';
+  const chiffres = d.etape === 'duel' && etapeChiffres(q);
+  zone.classList.add('en-duel');
+  // Peu de hauteur (paysage), ou le tableau chiffre par chiffre : sans titre, tout plus serré.
+  zone.classList.toggle('serre', H < 380 || chiffres);
+  const titre = document.createElement('div');
+  titre.className = 'ordre-duel-titre';
+  titre.innerHTML = html([d.etape === 'duel' ? '２つずつ くらべよう' : 'くらべた けっか']);
+  const arene = document.createElement('div');
+  arene.className = `ordre-arene${d.tours ? ' avec-tours' : ''}`;
+  const place = (el, badge) => {
+    const p = document.createElement('div');
+    p.className = 'ordre-duel-place';
+    p.append(el);
+    if (badge) {
+      const b = document.createElement('span');
+      b.className = 'ordre-badge';
+      b.innerHTML = html(badge);
+      p.append(b);
+    }
+    return p;
+  };
+  const ht = d.tours ? hauteurTours(H) : 0;
+  if (d.etape === 'duel') {
+    // Le duel : on touche celle qui gagne. La championne (après le 1er duel) garde son étiquette.
+    [d.a, d.b].forEach((id, k) => {
+      const x = parId(q, id);
+      const el = carteOrdre(q, x, true);
+      if (d.tours) el.append(tour(q, x, true, Math.max(valeurOrdre(q, d.a), valeurOrdre(q, d.b))));
+      cible(el, k, labelDe(q, x));
+      if (k === 1) arene.append(Object.assign(document.createElement('span'), { className: 'ordre-vs', textContent: 'と' }));
+      arene.append(place(el, d.gagnes.length && id === d.champion ? mot(q) : null));
+    });
+  } else {
+    const x = parId(q, d.champion);
+    const el = carteOrdre(q, x, d.etape === 'fin');
+    if (d.etape === 'fin') cible(el, x.id, labelDe(q, x));
+    arene.append(place(el, d.etape === 'fin' ? ['いちばん ', ...mot(q)] : mot(q)));
+  }
+  zone.append(titre, arene);
+  // Ce qu'on sait : 290円 ＞ 150円 (ou 19 ＜ 25 quand on cherche le plus petit).
+  if (d.etape !== 'duel') {
+    const signe = q.sens === 'plus' ? '＜' : '＞';
+    const val = (id) => (okane ? etiquette(parId(q, id).v) : `<span class="ordre-nb">${parId(q, id).v}</span>`);
+    d.gagnes.forEach(([w, l]) => {
+      const r = document.createElement('div');
+      r.className = 'ordre-ineg';
+      r.innerHTML = `${val(w)}<b>${signe}</b>${val(l)}`;
+      zone.append(r);
+    });
+  }
+  if (d.etape === 'suite') {
+    const boutons = document.createElement('div');
+    boutons.className = 'ordre-suite';
+    [['くらべる', true], ['もう いい', false]].forEach(([texte, oui]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `btn${oui ? ' btn-principal' : ''}`;
+      b.textContent = texte;
+      activable(b, () => surSuiteDuel(oui));
+      boutons.append(b);
+    });
+    zone.append(boutons);
+  }
+  // Celles qui attendent leur tour, puis celles qui ont perdu (✓).
+  if (d.etape !== 'fin' && !chiffres) {
+    const attente = document.createElement('div');
+    attente.className = 'ordre-attente';
+    d.file.forEach((id) => attente.append(carteOrdre(q, parId(q, id), false)));
+    d.battues.forEach((id) => {
+      const el = carteOrdre(q, parId(q, id), false);
+      el.classList.add('battue');
+      attente.append(el);
+    });
+    if (attente.children.length) zone.append(attente);
+  }
+  const c0 = Math.floor(Math.max(54, Math.min(chiffres ? 72 : 150, (W - 50) / 2, (H - 60 - (ht ? ht + 34 : 0) - (chiffres ? H * 0.45 : 0)
+    - (d.etape === 'duel' ? (okane ? 80 : 60) : 60 + 50 * d.gagnes.length)) / (okane ? 1.35 : 1))));
+  zone.style.setProperty('--c', `${c0}px`);
+  zone.style.setProperty('--ht', `${ht}px`);
+  zone.style.setProperty('--marge', `${margeTours(q, Math.max(valeurOrdre(q, d.a), valeurOrdre(q, d.b)))}px`);
+  if (chiffres) {
+    const reste = H - zone.getBoundingClientRect().height - 20;
+    zone.append(elementChiffres(q, { unite: okane ? 'yen' : '', W: W - 8, H: Math.max(110, reste) }));
+  }
+  ajusterCartes(zone, W, H, c0, ht);
+}
+
+// Tout doit tenir : les cartes rapetissent (--c), et les tours aussi (--ht), tant que ça dépasse ;
+// petites, les prix n'écrivent plus le nom.
+function ajusterCartes(zone, W, H, c, ht = 0) {
   zone.classList.toggle('compacte', c < 86);
   const depasse = () => {
-    const r = [...zone.children].map((x) => x.getBoundingClientRect());
+    const r = [...zone.children].filter((x) => !x.classList.contains('ordre-intro')).map((x) => x.getBoundingClientRect());
     const haut = Math.min(...r.map((b) => b.top));
     const bas = Math.max(...r.map((b) => b.bottom));
     return bas - haut > H - 2 || r.some((b) => b.width > W + 1) || zone.scrollWidth > W + 1;
@@ -313,49 +578,18 @@ function ajusterCartes(zone, W, H, c) {
   // Les prix ont besoin d'un peu de largeur (« 200円 » doit tenir sur la carte).
   const min = zone.classList.contains('ordre-okane') ? 54 : 36;
   let x = c;
-  while (x > min && depasse()) {
-    x -= 4;
-    zone.style.setProperty('--c', `${x}px`);
-    zone.classList.toggle('compacte', x < 86);
+  let h = ht;
+  while ((x > min || h > 50) && depasse()) {
+    if (h > 50) {
+      h = Math.max(50, h - 10);
+      zone.style.setProperty('--ht', `${h}px`);
+    }
+    if (x > min) {
+      x -= 4;
+      zone.style.setProperty('--c', `${x}px`);
+      zone.classList.toggle('compacte', x < 86);
+    }
   }
-}
-
-// La droite : un trait tous les 1, 2, 5, 10, 20… (5 à 12 intervalles), du multiple juste en dessous du plus petit
-// nombre à celui juste au-dessus du plus grand (0 s'il est proche) ; chaque nombre qui reste y est placé.
-function droiteNumerique(q, reste, W) {
-  const vals = q.items.map((x) => x.v);
-  const min = Math.min(...vals);
-  const max = Math.max(...vals);
-  const pas = [1, 2, 5, 10, 20, 50, 100, 200].find((p) => (max - Math.floor(min / p) * p) / p <= 12) || 500;
-  let debut = Math.floor(min / pas) * pas;
-  if (debut <= 2 * pas) debut = 0;
-  const fin = Math.ceil(max / pas) * pas + (max % pas === 0 ? pas : 0);
-  const larg = Math.max(200, Math.min(640, W - 30));
-  const x = (v) => 12 + ((v - debut) / (fin - debut)) * (larg - 24);
-  const tous = (fin - debut) / pas > 7 ? 2 : 1;   // un nombre écrit sur deux quand les traits sont serrés
-  let traits = '';
-  for (let v = debut, k = 0; v <= fin; v += pas, k++) {
-    const ecrit = k % tous === 0;
-    traits += `<line x1="${x(v)}" y1="44" x2="${x(v)}" y2="${ecrit ? 56 : 51}"/>`;
-    if (ecrit) traits += `<text class="graduation" x="${x(v)}" y="70">${v}</text>`;
-  }
-  // Les nombres qui restent : un point sur la droite et le nombre au-dessus (décalé s'ils sont trop proches).
-  let points = '';
-  let precedent = -Infinity;
-  let haut = false;
-  [...reste].sort((a, b) => a.v - b.v).forEach((it) => {
-    const px = x(it.v);
-    haut = px - precedent < 34 ? !haut : false;
-    precedent = px;
-    const y = haut ? 12 : 30;
-    points += `<line class="tige" x1="${px}" y1="${y + 4}" x2="${px}" y2="44"/><circle cx="${px}" cy="44" r="5"/>`
-      + `<text class="valeur" x="${px}" y="${y}">${it.v}</text>`;
-  });
-  const el = document.createElement('div');
-  el.className = 'ordre-droite';
-  el.innerHTML = `<svg viewBox="0 0 ${larg} 76" width="${larg}" height="76" aria-hidden="true"><line class="axe" x1="12" y1="44" x2="${larg - 6}" y2="44"/>`
-    + `<path class="axe" d="M${larg - 12} 39l6 5-6 5"/>${traits}${points}</svg>`;
-  return el;
 }
 
 // Ce qui vient d'être rangé glisse de sa place d'avant.

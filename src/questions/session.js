@@ -19,7 +19,7 @@ import {
 } from './ecart.js';
 import {
   arreterDuel, avancerAideOrdre, brancherSuiteDuel, cartesOrdre, commencerDuel, completerOrdre, continuerDuel, ditPlace,
-  etapesTours, faireTours, gagnanteDuel, gagnerDuel, idDuel, messageOrdre, phraseDuel, placerOrdre, presqueOrdre,
+  etapesTours, faireTours, gagnanteDuel, gagnerDuel, idDuel, messageOrdre, phraseDuel, phraseGagne, placerOrdre, presqueOrdre,
   prochainOrdre, rendreOrdre, valeurOrdre,
 } from './ordre.js';
 import {
@@ -454,13 +454,13 @@ function repondreDuel(q, r) {
   const id = idDuel(q, r);
   if (id === gagnanteDuel(q)) {
     sons.succes();
-    finDuel(q, phraseDuel(q, 'ordre.duelGagne', id));
+    finDuel(q, phraseGagne(q, false));
     return;
   }
   sons.oups();
   d.faute += 1;
   if (d.faute > 1) {
-    finDuel(q, [...tp('encore'), ...phraseDuel(q, 'ordre.duelMontre', gagnanteDuel(q))]);
+    finDuel(q, [...tp('encore'), ...phraseGagne(q, true)]);
     return;
   }
   // Chiffre par chiffre (comme dans どっちが たかい？) ; il ne change pas les aides de la question.
@@ -478,7 +478,7 @@ function repondreDuel(q, r) {
   direMessage([...tp('encore'), ...tp('ordre.duelBlocs'), ...consigneDe(q)]);
 }
 function montrerDuel(q, debut) {
-  finDuel(q, [...debut, ...phraseDuel(q, 'ordre.duelMontre', gagnanteDuel(q))]);
+  finDuel(q, [...debut, ...phraseGagne(q, true)]);
 }
 function finDuel(q, debut) {
   gagnerDuel(q);

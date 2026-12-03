@@ -2899,13 +2899,17 @@ button.ordre-carte:focus-visible { outline: 3px solid var(--action); outline-off
 }
 .ordre-case .ordre-tour { bottom: calc(100% + 8px); }
 .ordre-tour i { display: block; flex: none; }
-/* Une pièce de 10円 couchée : une tranche cuivrée ; un petit espace tous les 100円 (10 pièces). */
-.ordre-tour .piece {
-  height: max(1.5px, calc(var(--ht) * var(--u) * 1.25)); margin-top: calc(var(--ht) * var(--u) * -.25); border-radius: 50%;
-  background: linear-gradient(90deg, #7a3f16, #c4743a 30%, #f2b47a 50%, #c4743a 70%, #7a3f16); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .45);
-}
-.ordre-tour .piece.cent { margin-bottom: 3px; }
-.ordre-tour .ichi { height: max(1px, calc(var(--ht) * var(--u) * var(--r))); margin-bottom: 2px; border-radius: 2px; background: linear-gradient(90deg, #7d868b, #e4e8ea 50%, #7d868b); }
+/* La pile de pièces de 10円 (SVG dessiné à la taille de son emplacement) : elle monte depuis la carte. */
+.ordre-tour.pieces { width: min(70%, 56px); height: calc(var(--ht) * var(--f) + 14px); }
+.ordre-tour.pieces svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ordre-tour.pieces.anime svg { animation: monter-pile var(--duree) linear both; }
+@keyframes monter-pile { from { clip-path: inset(100% 0 0 0); } }
+.ordre-tour .traits path { fill: none; stroke: rgba(70, 30, 8, .55); stroke-width: .8; }
+.ordre-tour .traits path.cent { stroke: rgba(50, 20, 4, .9); stroke-width: 1.6; }
+.ordre-tour .face { fill: #d38a4a; stroke: #7a3f16; stroke-width: 1; }
+.ordre-tour .face.ichi { fill: #dde1e3; stroke: #7d868b; }
+.ordre-tour .bord { fill: none; stroke: rgba(90, 40, 10, .5); stroke-width: .8; }
+.ordre-tour text.dix { fill: #4a2108; font-size: 13px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
 /* Les blocs, comme dans かず : 10 en bleu clair (une rayure par unité), 1 en orange. */
 .ordre-tour .dix {
   height: calc(var(--ht) * var(--u) * 10 - 2px); margin-top: 2px; border: 1.5px solid #3b8dbd; border-radius: 3px;
@@ -2916,6 +2920,8 @@ button.ordre-carte:focus-visible { outline: 3px solid var(--action); outline-off
 @keyframes empiler { from { opacity: 0; transform: translateY(-14px); } }
 .ordre-legende { --d: 26px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 26px; color: var(--encre-douce); font-weight: 700; font-size: .95rem; }
 .ordre-legende .dix { width: 12px; height: 18px; border: 1.5px solid #3b8dbd; border-radius: 3px; background: #8fd3f4; }
+.ordre-legende-un { display: contents; }
+.ordre-legende-un svg { margin-left: 10px; }
 .ordre-legende .un { width: 12px; height: 6px; margin-left: 8px; border-radius: 2px; background: #ffa94d; }
 /* Avant les tours de 10円 : la pièce de face, puis elle se couche. */
 .ordre-intro {
@@ -2966,9 +2972,9 @@ button.ordre-carte:focus-visible { outline: 3px solid var(--action); outline-off
   border-radius: 50%; background: var(--encre-douce); color: var(--surface); font-size: .8rem; font-weight: 800;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ordre-ligne.montree, .ordre-carte.montree, .ordre-mesure, .ordre-signe.vu, .ordre-tour i, .ordre-intro-piece, .ordre-intro-piece svg { animation: none; }
+  .ordre-ligne.montree, .ordre-carte.montree, .ordre-mesure, .ordre-signe.vu, .ordre-tour i, .ordre-tour svg, .ordre-intro-piece, .ordre-intro-piece svg { animation: none; }
 }
-html[data-motion="reduce"] :is(.ordre-ligne.montree, .ordre-carte.montree, .ordre-mesure, .ordre-signe.vu, .ordre-tour i, .ordre-intro-piece, .ordre-intro-piece svg) { animation: none; }
+html[data-motion="reduce"] :is(.ordre-ligne.montree, .ordre-carte.montree, .ordre-mesure, .ordre-signe.vu, .ordre-tour i, .ordre-tour svg, .ordre-intro-piece, .ordre-intro-piece svg) { animation: none; }
 
 /* ---------- ちがいは なん cm？ / あと なん円？ ---------- */
 .etabli.scene-ecart { padding-bottom: 16px; }

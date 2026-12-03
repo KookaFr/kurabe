@@ -173,6 +173,17 @@ export function arreterDuel(q) {
   delete q.chiffres;
 }
 export const phraseDuel = (q, cle, id) => tp(cle, { あ: nomOrdre(q, id), 形: mot(q) });
+// La gagnante du duel, avec sa raison : « 70と 150、 すうじが 小さいのは 70。 だから ふうせんの ほうが やすい。 »
+// (les nombres, eux, se disent tout seuls : « 19の ほうが 小さい。 »). montre : la réponse est donnée.
+export function phraseGagne(q, montre) {
+  const d = q.duel;
+  const w = gagnanteDuel(q);
+  if (q.theme !== 'okane') return phraseDuel(q, montre ? 'ordre.duelMontre' : 'ordre.duelGagne', w);
+  return tp(montre ? 'ordre.duelMontrePrix' : 'ordre.duelGagnePrix', {
+    一: String(valeurOrdre(q, d.a)), 二: String(valeurOrdre(q, d.b)), 勝: String(valeurOrdre(q, w)),
+    大小: q.sens === 'plus' ? [CHIISA, 'さい'] : [OOKI, 'きい'], あ: nomOrdre(q, w), 形: mot(q),
+  });
+}
 
 /* ----- Les tours (2e aide) : la voix et le geste ensemble ----- */
 export function etapesTours(q) {
@@ -217,12 +228,19 @@ export function consigneOrdre(q) {
   if (q.resolu || !q.ordre.length) return [...tp('ordre.debut', vars), ...(q.resolu ? [] : tp('ordre.premier', vars))];
   return tp('ordre.suivant', vars);
 }
-export const rappelOrdre = (q) => tp('ordre.rappel', { 形: mot(q) });
+export const rappelOrdre = (q) => (q.theme === 'okane'
+  ? [...tp('ordre.rappel', { 形: mot(q) }), '。 ', ...tp('ordre.rappelPrix', { 形: mot(q), 大小: q.sens === 'plus' ? [CHIISA, 'さい'] : [OOKI, 'きい'] })]
+  : tp('ordre.rappel', { 形: mot(q) }));
 
 export function explicationOrdre(q) {
   const segs = [...mot(q), ' じゅんに、 '];
   tries(q).forEach((x, k) => segs.push(...valeurSeg(q, x), k < q.items.length - 1 ? '、 ' : '。 '));
   if (!q.theme) segs.push('だんだん ', ...(q.sens === 'plus' ? [NAGA, 'く'] : [MIJIKA, 'く']), ' なるね。');
+  // Nombres et prix : le lien avec les nombres, et ce que montrent les tours.
+  const plus = q.sens === 'plus';
+  const vars = { 変化数: plus ? [OOKI, 'く'] : [CHIISA, 'く'], 変化: [plus ? 'たかく' : 'ひくく'] };
+  if (q.theme === 'okane') segs.push(...tp('ordre.finPrix', { 形: mot(q), 大小: plus ? [CHIISA, 'さく'] : [OOKI, 'きく'], 高低: [plus ? 'ひくい' : 'たかい'] }));
+  if (q.theme === 'kazu') segs.push(...tp('ordre.finKazu', vars));
   return segs;
 }
 // Ce que dit la voix quand une chose est rangée : « 5 cm。 のこりで いちばん みじかいのは どれ？ ».
@@ -349,7 +367,7 @@ const introPiece = (q) => !fini(q) && (q.tours === 'piece' || q.tours === 'tourn
 // La place des tours au-dessus des cartes : la plus haute mesure --ht ; --marge ajoute les écarts entre les
 // centaines (pièces de 10円) et l'espace au-dessus de la carte.
 const hauteurTours = (H) => Math.round(Math.max(60, Math.min(180, (H - 60) * 0.38)));
-const margeTours = (q, max) => (q.theme === 'okane' ? 12 + 3 * Math.floor((Math.floor(max / 10) - 1) / 10) + (max % 10 ? 2 : 0) : 12);
+const margeTours = (q) => (q.theme === 'okane' ? 22 : 12);
 
 function rendreCartes(q, zone, W, H) {
   if (q.duel) {
@@ -360,7 +378,7 @@ function rendreCartes(q, zone, W, H) {
   const okane = q.theme === 'okane';
   const reste = fini(q) ? [] : q.items.filter((x) => !q.ordre.includes(x.id));
   const tours = toursVisibles(q);
-  const legende = tours && reste.length > 0;
+  const legende = tours;
   // L'escalier de la fin pousse une seule fois ; l'aide, pendant qu'elle se dit.
   const anime = fini(q) ? !q.escalierVu : q.tours === 'pile';
   if (fini(q)) q.escalierVu = true;
@@ -371,7 +389,7 @@ function rendreCartes(q, zone, W, H) {
     (H - 70 - (ht ? ht + 20 : 0) - (legende ? 30 : 0)) / (okane ? 2.9 : 2.5))));
   zone.style.setProperty('--c', `${c}px`);
   zone.style.setProperty('--ht', `${ht}px`);
-  zone.style.setProperty('--marge', `${margeTours(q, echelle)}px`);
+  zone.style.setProperty('--marge', `${margeTours(q)}px`);
   // Les cases : 1, 2, 3, 4 ; entre elles « ＜ » (ou « ＞ ») une fois rangées.
   const cases = document.createElement('div');
   cases.className = `ordre-cases${tours && !reste.length ? ' avec-tours' : ''}`;
@@ -400,12 +418,13 @@ function rendreCartes(q, zone, W, H) {
   const gauche = q.sens === 'plus' ? debut : fin;
   const droiteMot = q.sens === 'plus' ? fin : debut;
   sensMots.innerHTML = `<span>${html([gauche].flat())}</span><i aria-hidden="true"></i><span>${html([droiteMot].flat())}</span>`;
+  if (legende && !reste.length) zone.append(legendeTours(q, q.items));
   zone.append(cases, sensMots);
   if (!reste.length) {
     ajusterCartes(zone, W, H, c, ht);
     return;
   }
-  if (legende) zone.append(legendeTours(q));
+  if (legende) zone.append(legendeTours(q, reste));
   const pile = document.createElement('div');
   pile.className = `ordre-pile-cartes${tours ? ' avec-tours' : ''}`;
   const montre = suivante(q);
@@ -423,39 +442,80 @@ function rendreCartes(q, zone, W, H) {
   ajusterCartes(zone, W, H, c, ht);
 }
 
-// Une tour : des pièces de 10円 couchées les unes sur les autres (un petit espace tous les 100円 ; les 1円 en
-// fine bande d'argent), ou des blocs (un bloc bleu ＝ 10, un bloc orange ＝ 1, comme dans かず). Toutes à la
-// même échelle : --u est la hauteur d'une pièce (ou d'un 1) en part de --ht, la hauteur de la plus grande valeur (max).
+// Une tour : une pile de pièces de 10円 vue de trois quarts (le dessus de la pièce du haut, « 10 », et la tranche
+// de chaque pièce ; un trait plus marqué tous les 100円 ; les 1円 en fine bande d'argent), ou des blocs (un bloc bleu ＝ 10, un bloc orange ＝ 1, comme dans かず). Toutes à la
+// même échelle, --ht étant la hauteur de la plus grande valeur (max) : --f, la part de la pile ; --u, celle d'un bloc.
 function tour(q, x, anime, max) {
   const el = document.createElement('div');
   el.className = `ordre-tour${anime && !animationsReduites() ? ' anime' : ''}`;
   el.setAttribute('aria-hidden', 'true');
+  if (q.theme === 'okane') {
+    // Dessinée plus tard (dessinerPieces), quand sa taille est connue ; elle pousse à la même vitesse que les autres.
+    el.classList.add('pieces');
+    el.dataset.n = String(Math.floor(x.v / 10));
+    el.dataset.r = String(x.v % 10);
+    el.style.setProperty('--f', String(x.v / max));
+    el.style.setProperty('--duree', `${Math.round(1500 * (x.v / max))}ms`);
+    return el;
+  }
   let h = '';
   let k = 0;
+  for (let j = 0; j < Math.floor(x.v / 10); j++) h += `<i class="dix" style="--k:${k++}"></i>`;
+  for (let j = 0; j < x.v % 10; j++) h += `<i class="un" style="--k:${k++}"></i>`;
+  el.style.setProperty('--u', String(1 / max));
   // Toutes les tours poussent ensemble, en 1,5 s au plus.
-  const delai = (n) => `${Math.round(Math.min(45, 1500 / Math.max(1, n)))}ms`;
-  if (q.theme === 'okane') {
-    for (let j = 0; j < Math.floor(x.v / 10); j++) h += `<i class="piece${j && j % 10 === 0 ? ' cent' : ''}" style="--k:${k++}"></i>`;
-    if (x.v % 10) h += `<i class="ichi" style="--k:${k++};--r:${(x.v % 10) / 10}"></i>`;
-    el.style.setProperty('--u', String(10 / max));
-    el.style.setProperty('--pas', delai(Math.ceil(max / 10)));
-  } else {
-    for (let j = 0; j < Math.floor(x.v / 10); j++) h += `<i class="dix" style="--k:${k++}"></i>`;
-    for (let j = 0; j < x.v % 10; j++) h += `<i class="un" style="--k:${k++}"></i>`;
-    el.style.setProperty('--u', String(1 / max));
-    el.style.setProperty('--pas', delai(Math.floor(max / 10) + 9));
-  }
+  el.style.setProperty('--pas', `${Math.round(Math.min(45, 1500 / Math.max(1, Math.floor(max / 10) + 9)))}ms`);
   el.innerHTML = h;
   return el;
 }
 
-// Ce que vaut une pièce (ou un bloc) de la tour.
-function legendeTours(q) {
+// La pile de pièces, en SVG, à la taille de son emplacement : ry, l'ellipse du dessus (la perspective) ; t,
+// l'épaisseur d'une pièce de 10円. Appelée quand tout est à sa place (après ajusterCartes).
+let piles = 0;
+function dessinerPieces(zone) {
+  zone.querySelectorAll('.ordre-tour.pieces').forEach((el) => {
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    if (!w || !h) return;
+    const n = Number(el.dataset.n);
+    const r = Number(el.dataset.r);
+    const rx = w / 2;
+    const ry = Math.min(7, w * 0.15);
+    const bas = h - ry;
+    const t = (h - 2 * ry) / (n + r / 10);
+    const hautCu = bas - n * t;
+    const haut = ry;
+    const id = `pile${++piles}`;
+    const f = (v) => Math.round(v * 10) / 10;
+    const tranche = (y1, y2, remplir) => `<path d="M0 ${f(y1)}V${f(y2)}A${f(rx)} ${f(ry)} 0 0 0 ${f(w)} ${f(y2)}V${f(y1)}Z" fill="${remplir}"/>`;
+    let traits = '';
+    for (let i = 1; i < n; i++) {
+      const cent = i % 10 === 0;
+      if (!cent && t < 2.2) continue;
+      const y = f(bas - i * t);
+      traits += `<path${cent ? ' class="cent"' : ''} d="M0 ${y}A${f(rx)} ${f(ry)} 0 0 0 ${f(w)} ${y}"/>`;
+    }
+    const cuivre = !r;
+    el.innerHTML = `<svg viewBox="0 0 ${f(w)} ${f(h)}" aria-hidden="true"><defs>`
+      + `<linearGradient id="${id}"><stop offset="0" stop-color="#6b3512"/><stop offset=".25" stop-color="#b8692f"/><stop offset=".5" stop-color="#eaa66a"/><stop offset=".75" stop-color="#b8692f"/><stop offset="1" stop-color="#6b3512"/></linearGradient>`
+      + `<linearGradient id="${id}a"><stop offset="0" stop-color="#868d91"/><stop offset=".5" stop-color="#eceff1"/><stop offset="1" stop-color="#868d91"/></linearGradient></defs>`
+      + (n ? tranche(hautCu, bas, `url(#${id})`) : '')
+      + (r ? tranche(haut, hautCu, `url(#${id}a)`) : '')
+      + `<g class="traits">${traits}</g>`
+      + `<ellipse class="face${cuivre ? '' : ' ichi'}" cx="${f(rx)}" cy="${f(haut)}" rx="${f(rx)}" ry="${f(ry)}"/>`
+      + `<ellipse class="bord" cx="${f(rx)}" cy="${f(haut)}" rx="${f(rx * 0.78)}" ry="${f(ry * 0.72)}"/>`
+      + (cuivre && ry >= 5 ? `<text class="dix" transform="translate(${f(rx)} ${f(haut + 0.5)}) scale(1 .6)">10</text>` : '')
+      + '</svg>';
+  });
+}
+
+// Ce que vaut une pièce (ou un bloc) de la tour. Avec des 1円 (la fine bande d'argent), leur pièce aussi.
+function legendeTours(q, xs) {
   const el = document.createElement('div');
   el.className = 'ordre-legende';
-  el.innerHTML = q.theme === 'okane'
-    ? `${svgPiece(10)}<span>${html(['１まい ＝ ', segPrix(10)])}</span>`
-    : '<i class="dix" aria-hidden="true"></i><span>＝ 10</span><i class="un" aria-hidden="true"></i><span>＝ 1</span>';
+  if (q.theme !== 'okane') el.innerHTML = '<i class="dix" aria-hidden="true"></i><span>＝ 10</span><i class="un" aria-hidden="true"></i><span>＝ 1</span>';
+  else if (xs.some((x) => x.v % 10)) el.innerHTML = `${svgPiece(10)}<span>${html(['＝ ', segPrix(10)])}</span><b class="ordre-legende-un">${svgPiece(1)}</b><span>${html(['＝ ', segPrix(1)])}</span>`;
+  else el.innerHTML = `${svgPiece(10)}<span>${html(['１まい ＝ ', segPrix(10)])}</span>`;
   return el;
 }
 
@@ -557,7 +617,7 @@ function rendreDuel(q, zone, W, H) {
     - (d.etape === 'duel' ? (okane ? 80 : 60) : 60 + 50 * d.gagnes.length)) / (okane ? 1.35 : 1))));
   zone.style.setProperty('--c', `${c0}px`);
   zone.style.setProperty('--ht', `${ht}px`);
-  zone.style.setProperty('--marge', `${margeTours(q, Math.max(valeurOrdre(q, d.a), valeurOrdre(q, d.b)))}px`);
+  zone.style.setProperty('--marge', `${margeTours(q)}px`);
   if (chiffres) {
     const reste = H - zone.getBoundingClientRect().height - 20;
     zone.append(elementChiffres(q, { unite: okane ? 'yen' : '', W: W - 8, H: Math.max(110, reste) }));
@@ -579,17 +639,31 @@ function ajusterCartes(zone, W, H, c, ht = 0) {
   const min = zone.classList.contains('ordre-okane') ? 54 : 36;
   let x = c;
   let h = ht;
-  while ((x > min || h > 50) && depasse()) {
-    if (h > 50) {
-      h = Math.max(50, h - 10);
-      zone.style.setProperty('--ht', `${h}px`);
+  const reduire = (hMin) => {
+    while ((x > min || h > hMin) && depasse()) {
+      if (h > hMin) {
+        h = Math.max(hMin, h - 10);
+        zone.style.setProperty('--ht', `${h}px`);
+      }
+      if (x > min) {
+        x -= 4;
+        zone.style.setProperty('--c', `${x}px`);
+        zone.classList.toggle('compacte', x < 86);
+      }
     }
-    if (x > min) {
-      x -= 4;
-      zone.style.setProperty('--c', `${x}px`);
-      zone.classList.toggle('compacte', x < 86);
-    }
+  };
+  reduire(50);
+  // Toujours trop haut (petit écran et longue explication) : la flèche s'en va (les « ＞ » restent), les tours
+  // raccourcissent encore ; puis la légende (la voix et le texte disent ce que sont les tours).
+  if (ht && depasse()) {
+    zone.querySelector('.ordre-sens')?.remove();
+    reduire(36);
   }
+  if (ht && depasse()) {
+    zone.querySelector('.ordre-legende')?.remove();
+    reduire(28);
+  }
+  dessinerPieces(zone);
 }
 
 // Ce qui vient d'être rangé glisse de sa place d'avant.
